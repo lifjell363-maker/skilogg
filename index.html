@@ -759,6 +759,38 @@
       accent-color: var(--accent);
       cursor: pointer;
     }
+    tr.row-excluded {
+      opacity: 0.42;
+    }
+    .resort-filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+      align-items: center;
+    }
+    .resort-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text-muted);
+    }
+    .resort-pill.active {
+      border-color: rgba(56, 189, 248, 0.45);
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--text);
+    }
+    .badge-skip {
+      color: var(--danger);
+      border-color: rgba(248, 113, 113, 0.28);
+      background: rgba(248, 113, 113, 0.08);
+    }
 
     .banner-warn {
       background: rgba(245, 158, 11, 0.08);
@@ -1075,14 +1107,21 @@
 
           <div id="slopes-preview-wrap" style="display:none; margin-top:16px;">
             <div class="card-header">
-              <div class="card-title" id="slopes-preview-title">Forhåndsvisning</div>
-              <button type="button" class="btn btn-sm" id="slopes-clear-btn">Tøm liste</button>
+              <div>
+                <div class="card-title" id="slopes-preview-title">Forhåndsvisning</div>
+                <div class="card-sub" id="slopes-preview-sub">Andre skisenter enn Rauland blir automatisk huket av</div>
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-sm" id="slopes-only-rauland-btn">Kun Rauland</button>
+                <button type="button" class="btn btn-sm" id="slopes-clear-btn">Tøm liste</button>
+              </div>
             </div>
+            <div class="resort-filter-bar" id="slopes-resort-filters"></div>
             <div class="table-wrap" style="margin-bottom:14px;">
               <table id="slopes-preview-table"></table>
             </div>
             <div style="display:flex; justify-content:flex-end;">
-              <button type="button" class="btn btn-primary" id="slopes-save-btn">Lagre Slopes-import</button>
+              <button type="button" class="btn btn-primary" id="slopes-save-btn">Lagre valgte</button>
             </div>
           </div>
         </div>
@@ -1592,6 +1631,7 @@
         verticalM: item.verticalM ?? null,
         topSpeedKmh: item.topSpeedKmh ?? null,
         distanceKm: item.distanceKm ?? null,
+        resort: item.resort || "",
         note: item.note || "",
         updatedAt: new Date().toISOString()
       };
@@ -2527,6 +2567,11 @@
     // === SLOPES IMPORTER ===
     const dropzone = document.getElementById("slopes-dropzone");
     const fileInput = document.getElementById("slopes-file-input");
+    const RAULAND_RESORT_RE = /rauland|tiur|holtar|holtan|vierli/i;
+
+    function isRaulandResort(name) {
+      return RAULAND_RESORT_RE.test(String(name || ""));
+    }
 
     dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
     dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
@@ -2540,8 +2585,21 @@
       fileInput.value = "";
     });
 
+    function defaultIncludeSlopes(parsed, person) {
+      const resort = parsed.resort || "Ukjent sted";
+      if (isRaulandResort(resort)) return true;
+      if (resort === "Ukjent sted") {
+        // Include unknown resort only if that exact date already exists in the book
+        return sessions.some(s => s.date === parsed.date && s.person === person);
+      }
+      return false;
+    }
+
     function addParsedSlopesEntry(parsed, person) {
-      const exIdx = pendingSlopes.findIndex(p => p.date === parsed.date && p.person === person);
+      const resortKey = (parsed.resort || "Ukjent sted").trim().toLowerCase();
+      const exIdx = pendingSlopes.findIndex(
+        p => p.date === parsed.date && p.person === person && (p.resort || "Ukjent sted").trim().toLowerCase() === resortKey
+      );
       if (exIdx >= 0) {
         const p = pendingSlopes[exIdx];
         p.slopesRuns += parsed.slopesRuns;
@@ -2549,7 +2607,13 @@
         p.distanceKm = Number(((p.distanceKm || 0) + (parsed.distanceKm || 0)).toFixed(1));
         p.topSpeedKmh = Math.max(p.topSpeedKmh || 0, parsed.topSpeedKmh || 0);
       } else {
-        pendingSlopes.push({ ...parsed, person, extraRuns: 0 });
+        pendingSlopes.push({
+          ...parsed,
+          resort: parsed.resort || "Ukjent sted",
+          person,
+          extraRuns: 0,
+          included: defaultIncludeSlopes(parsed, person)
+        });
       }
     }
 
@@ -2571,7 +2635,7 @@
         }
       }
 
-      // 2. Nested .slopes or .zip files inside a compressed folder/archive (e.g. Arkiv.zip from iPhone Filer)
+      // 2. Nested .slopes or .zip files inside a compressed folder/archive (e.g. GPSLogs.zip from iPhone Filer)
       const nestedArchives = entries.filter(f => /\.(slopes|zip)$/i.test(f.name));
       for (const nested of nestedArchives) {
         try {
@@ -2616,9 +2680,33 @@
         showToast("Fant ingen gyldige Slopes-data i valgte filer");
         return;
       }
-      pendingSlopes.sort((a, b) => a.date.localeCompare(b.date));
+      pendingSlopes.sort((a, b) => a.date.localeCompare(b.date) || a.resort.localeCompare(b.resort));
       renderSlopesPreview();
-      showToast(`Leste ${parsedCount} Slopes-økt${parsedCount > 1 ? "er" : ""}`);
+      const incCount = pendingSlopes.filter(p => p.included).length;
+      const excCount = pendingSlopes.length - incCount;
+      showToast(excCount > 0
+        ? `Leste ${parsedCount} økter (${incCount} valgt, ${excCount} fra andre skisenter utelatt)`
+        : `Leste ${parsedCount} Slopes-økt${parsedCount > 1 ? "er" : ""}`
+      );
+    }
+
+    function extractResortFromFilename(name) {
+      if (!name) return "";
+      const parts = String(name).split("/").filter(Boolean);
+      let base = parts.pop() || "";
+      if (/^metadata\.xml$/i.test(base) && parts.length) {
+        base = parts.pop() || "";
+      }
+      base = base.replace(/\.(slopes|zip|xml)$/i, "");
+      // Common Slopes filename pattern: "2025-02-15 - Rauland Skisenter" or "Rauland Skisenter 2025-02-15 10-00"
+      base = base
+        .replace(/\b\d{4}-\d{2}-\d{2}\b/g, "")
+        .replace(/\b\d{2}[-_.:]\d{2}(?:[-_.:]\d{2})?\b/g, "")
+        .replace(/\b\d{8}\b/g, "")
+        .replace(/^[\s\-_]+|[\s\-_]+$/g, "")
+        .replace(/\s{2,}/g, " ")
+        .trim();
+      return base;
     }
 
     function parseSlopesXml(xmlText, fallbackName) {
@@ -2652,6 +2740,15 @@
       }
       if (!dateStr) return null;
 
+      const resortRaw =
+        attrOrTag("locationName") ||
+        attrOrTag("resortName") ||
+        attrOrTag("resort") ||
+        attrOrTag("location") ||
+        extractResortFromFilename(fallbackName) ||
+        "Ukjent sted";
+      const resort = resortRaw.trim() || "Ukjent sted";
+
       let runs = Number(attrOrTag("runCount") || attrOrTag("runs"));
       if (!runs || Number.isNaN(runs)) {
         const runActions = Array.from(docXml.querySelectorAll("Action")).filter(el =>
@@ -2672,7 +2769,7 @@
         topSpeedKmh = Number((speedRaw * 3.6).toFixed(1));
       }
 
-      return { date: dateStr, slopesRuns: Math.max(0, Math.round(runs)), verticalM, distanceKm, topSpeedKmh };
+      return { date: dateStr, resort, slopesRuns: Math.max(0, Math.round(runs)), verticalM, distanceKm, topSpeedKmh };
     }
 
     function renderSlopesPreview() {
@@ -2682,16 +2779,63 @@
         return;
       }
       wrap.style.display = "block";
-      document.getElementById("slopes-preview-title").textContent = `Klar for import (${pendingSlopes.length} dager)`;
+      const selectedCount = pendingSlopes.filter(p => p.included).length;
+      const skippedCount = pendingSlopes.length - selectedCount;
+      document.getElementById("slopes-preview-title").textContent =
+        `Klar for import: ${selectedCount} av ${pendingSlopes.length} økter`;
+      document.getElementById("slopes-preview-sub").textContent = skippedCount > 0
+        ? `${skippedCount} økt${skippedCount > 1 ? "er" : ""} fra andre skisenter er huket av og blir ikke lagret`
+        : "Alle viste økter er valgt for import";
+
+      const saveBtn = document.getElementById("slopes-save-btn");
+      saveBtn.disabled = selectedCount === 0;
+      saveBtn.textContent = selectedCount > 0
+        ? `Lagre valgte (${selectedCount} økt${selectedCount > 1 ? "er" : ""})`
+        : "Ingen økter valgt";
+
+      // Resort quick-filter pills
+      const resortMap = {};
+      pendingSlopes.forEach(item => {
+        const key = item.resort || "Ukjent sted";
+        if (!resortMap[key]) resortMap[key] = { name: key, total: 0, selected: 0 };
+        resortMap[key].total++;
+        if (item.included) resortMap[key].selected++;
+      });
+      const resortList = Object.values(resortMap).sort((a, b) => {
+        const ra = isRaulandResort(a.name) ? 0 : 1;
+        const rb = isRaulandResort(b.name) ? 0 : 1;
+        return ra - rb || b.total - a.total || a.name.localeCompare(b.name);
+      });
+
+      const filtersEl = document.getElementById("slopes-resort-filters");
+      filtersEl.innerHTML = resortList.map(r => `
+        <button type="button" class="resort-pill ${r.selected > 0 ? "active" : ""}" data-resort="${escapeHtml(r.name)}">
+          <span>${r.selected > 0 ? "✓" : "+"}</span>
+          <span>${escapeHtml(r.name)}</span>
+          <span class="muted">(${r.selected}/${r.total})</span>
+        </button>
+      `).join("");
+
+      filtersEl.querySelectorAll(".resort-pill").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const rName = btn.dataset.resort;
+          const matching = pendingSlopes.filter(p => (p.resort || "Ukjent sted") === rName);
+          const turnOn = matching.every(p => !p.included);
+          matching.forEach(p => { p.included = turnOn; });
+          renderSlopesPreview();
+        });
+      });
 
       document.getElementById("slopes-preview-table").innerHTML = `
         <thead>
           <tr>
+            <th style="width:34px; text-align:center;">Ta med</th>
             <th>Dato</th>
+            <th>Skisenter</th>
             <th>Kjører</th>
-            <th class="num">Slopes-turer</th>
+            <th class="num">Slopes</th>
             <th class="num">+ Glemte</th>
-            <th class="num">Slutt-turer</th>
+            <th class="num">Totalt</th>
             <th class="num">GPS-data</th>
             <th>Status</th>
           </tr>
@@ -2701,32 +2845,53 @@
             const existing = sessions.find(s => s.date === item.date && s.person === item.person);
             const hasBook = existing && (existing.source === "bok" || existing.source === "bok+slopes" || existing.bookRuns != null);
             const finalRuns = hasBook ? existing.runs : (item.slopesRuns + (item.extraRuns || 0));
+            const isRauland = isRaulandResort(item.resort);
+            let statusHtml = "";
+            if (!item.included) {
+              statusHtml = `<span class="badge badge-skip">${isRauland ? "Utelatt" : "Annet skisenter"}</span>`;
+            } else if (hasBook) {
+              statusHtml = `<span class="badge badge-both">Flettes (bok: ${existing.runs})</span>`;
+            } else if (existing) {
+              statusHtml = `<span class="badge badge-slopes">Oppdaterer dag</span>`;
+            } else {
+              statusHtml = `<span class="badge badge-slopes">Ny skidag</span>`;
+            }
             return `
-              <tr>
+              <tr class="${item.included ? "" : "row-excluded"}">
+                <td style="text-align:center;">
+                  <input type="checkbox" class="check-est slopes-inc-chk" data-idx="${idx}" ${item.included ? "checked" : ""} />
+                </td>
                 <td>${formatDateNo(item.date)}</td>
+                <td>${escapeHtml(item.resort || "Ukjent sted")}</td>
                 <td><span class="rider-dot dot-${item.person}" style="margin-right:6px;"></span>${item.person}</td>
                 <td class="num">${item.slopesRuns}</td>
                 <td class="num">
-                  ${hasBook
-                    ? `<span class="muted">Låst av bok</span>`
-                    : `<input type="number" inputmode="numeric" min="0" max="50" value="${item.extraRuns || 0}" class="price-input slopes-extra-inp" data-idx="${idx}" style="width:58px;" />`
+                  ${!item.included
+                    ? `<span class="muted">—</span>`
+                    : (hasBook
+                        ? `<span class="muted">Låst av bok</span>`
+                        : `<input type="number" inputmode="numeric" min="0" max="50" value="${item.extraRuns || 0}" class="price-input slopes-extra-inp" data-idx="${idx}" style="width:58px;" />`
+                      )
                   }
                 </td>
-                <td class="num"><strong>${finalRuns}</strong></td>
+                <td class="num"><strong>${item.included ? finalRuns : "—"}</strong></td>
                 <td class="num muted" style="font-size:12px;">
                   ${item.verticalM != null ? `${fmtNum(item.verticalM)}m` : "—"} · ${item.topSpeedKmh != null ? `${fmtNum(item.topSpeedKmh, 1)} km/t` : "—"} · ${item.distanceKm != null ? `${fmtNum(item.distanceKm, 1)} km` : "—"}
                 </td>
-                <td>
-                  ${hasBook
-                    ? `<span class="badge badge-both">Flettes (bok: ${existing.runs})</span>`
-                    : (existing ? `<span class="badge badge-slopes">Oppdaterer dag</span>` : `<span class="badge badge-slopes">Ny skidag</span>`)
-                  }
-                </td>
+                <td>${statusHtml}</td>
               </tr>
             `;
           }).join("")}
         </tbody>
       `;
+
+      document.querySelectorAll(".slopes-inc-chk").forEach(chk => {
+        chk.addEventListener("change", () => {
+          const idx = Number(chk.dataset.idx);
+          pendingSlopes[idx].included = chk.checked;
+          renderSlopesPreview();
+        });
+      });
 
       document.querySelectorAll(".slopes-extra-inp").forEach(inp => {
         inp.addEventListener("input", () => {
@@ -2737,15 +2902,48 @@
       });
     }
 
+    document.getElementById("slopes-only-rauland-btn").addEventListener("click", () => {
+      pendingSlopes.forEach(item => {
+        item.included = defaultIncludeSlopes(item, item.person);
+      });
+      renderSlopesPreview();
+      showToast("Valgte kun Rauland-økter");
+    });
+
     document.getElementById("slopes-clear-btn").addEventListener("click", () => {
       pendingSlopes = [];
       renderSlopesPreview();
     });
 
     document.getElementById("slopes-save-btn").addEventListener("click", async () => {
-      if (!pendingSlopes.length) return;
+      const selected = pendingSlopes.filter(p => p.included);
+      if (!selected.length) {
+        showToast("Ingen økter valgt for import");
+        return;
+      }
+
+      // Merge any included sessions that fall on the same date + person (e.g. Tiur + Vierli same day)
+      const mergedByDay = {};
+      for (const item of selected) {
+        const key = `${item.date}_${item.person}`;
+        if (!mergedByDay[key]) {
+          mergedByDay[key] = { ...item };
+        } else {
+          const m = mergedByDay[key];
+          m.slopesRuns += item.slopesRuns;
+          m.extraRuns = (m.extraRuns || 0) + (item.extraRuns || 0);
+          m.verticalM = (m.verticalM || 0) + (item.verticalM || 0);
+          m.distanceKm = Number(((m.distanceKm || 0) + (item.distanceKm || 0)).toFixed(1));
+          m.topSpeedKmh = Math.max(m.topSpeedKmh || 0, item.topSpeedKmh || 0);
+          if (item.resort && !m.resort.includes(item.resort)) {
+            m.resort = `${m.resort}, ${item.resort}`;
+          }
+        }
+      }
+
+      const toSave = Object.values(mergedByDay);
       let count = 0;
-      for (const item of pendingSlopes) {
+      for (const item of toSave) {
         const existing = sessions.find(s => s.date === item.date && s.person === item.person);
         const hasBook = existing && (existing.source === "bok" || existing.source === "bok+slopes" || existing.bookRuns != null);
         const finalRuns = hasBook ? existing.runs : Math.max(1, item.slopesRuns + (item.extraRuns || 0));
@@ -2761,13 +2959,18 @@
           verticalM: item.verticalM,
           topSpeedKmh: item.topSpeedKmh,
           distanceKm: item.distanceKm,
+          resort: item.resort || "",
           note: existing?.note || ""
         });
         count++;
       }
+      const skipped = pendingSlopes.length - selected.length;
       pendingSlopes = [];
       renderSlopesPreview();
-      showToast(`Importerte ${count} Slopes-økt${count > 1 ? "er" : ""}`);
+      showToast(skipped > 0
+        ? `Importerte ${count} Rauland-økt${count > 1 ? "er" : ""} (${skipped} utelatt)`
+        : `Importerte ${count} Slopes-økt${count > 1 ? "er" : ""}`
+      );
     });
 
     // === TAB 6: INNSTILLINGER ===
