@@ -1,2 +1,0 @@
-# skilogg
-skiing
