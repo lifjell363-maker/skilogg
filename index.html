@@ -1272,6 +1272,7 @@
     let db = null;
     let auth = null;
     let isCloudReady = false;
+    let fbStarted = false;
     let sessions = [];
     let seasonPasses = structuredClone(DEFAULT_SEASON_PASSES);
     let unitPrices = structuredClone(DEFAULT_UNIT_PRICES);
@@ -1412,10 +1413,6 @@
       renderAll();
     }
 
-    if (localStorage.getItem(UNLOCK_KEY) === "1") {
-      unlockApp();
-    }
-
     document.getElementById("login-form").addEventListener("submit", (e) => {
       e.preventDefault();
       if (passInput.value.trim().toLowerCase() === PASS_CODE) {
@@ -1438,7 +1435,6 @@
     });
 
     // === FIREBASE INIT & SYNC ===
-    let fbStarted = false;
     async function initFirebase() {
       if (fbStarted) return;
       fbStarted = true;
@@ -1636,7 +1632,7 @@
       document.querySelectorAll("[data-tab]").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.tab === tabName);
       });
-      window.scrollTo({ top: 0, behavior: "instant" });
+      window.scrollTo(0, 0);
       if (tabName === "oversikt") renderOverview();
       if (tabName === "statistikk") renderStats();
       if (tabName === "okonomi") renderEconomy();
@@ -1747,6 +1743,7 @@
     }
 
     function renderOverviewChart(list) {
+      if (typeof Chart === "undefined") return;
       const ctx = document.getElementById("overview-chart");
       if (overviewChart) overviewChart.destroy();
 
@@ -2208,7 +2205,7 @@
       const ctx = document.getElementById("econ-chart");
       if (econChart) econChart.destroy();
       const chartSeasons = econBySeason.filter(e => e.hasUp);
-      econChart = new Chart(ctx, {
+      if (typeof Chart !== "undefined") econChart = new Chart(ctx, {
         type: "bar",
         data: {
           labels: chartSeasons.map(e => e.isEst ? `${e.season} (ca.)` : e.season),
@@ -2851,6 +2848,11 @@
       renderLog();
       renderQuickFormState();
       renderSettings();
+    }
+
+    // Start app automatically if already unlocked (runs AFTER all listeners & DOM setup)
+    if (localStorage.getItem(UNLOCK_KEY) === "1") {
+      unlockApp();
     }
   </script>
 </body>
