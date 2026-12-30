@@ -1,0 +1,2707 @@
+<!DOCTYPE html>
+<html lang="nb" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0d11" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Skilogg" />
+  <title>Skilogg</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0d11'/%3E%3Cpath d='M10 48 L27 20 L38 37 L44 28 L54 48 Z' fill='none' stroke='%23e2e8f0' stroke-width='3.5' stroke-linejoin='round'/%3E%3Cpath d='M21 30 L27 34 L32 28' fill='none' stroke='%2338bdf8' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' fill='%230b0d11'/%3E%3Cpath d='M28 134 L76 56 L108 104 L124 78 L152 134 Z' fill='none' stroke='%23e2e8f0' stroke-width='10' stroke-linejoin='round'/%3E%3Cpath d='M60 84 L76 96 L91 79' fill='none' stroke='%2338bdf8' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b0d11;
+      --surface: #131720;
+      --surface-2: #191f2c;
+      --surface-3: #202838;
+      --border: #242c3c;
+      --border-strong: #323d54;
+      --text: #eef2f7;
+      --text-muted: #8b96a9;
+      --text-dim: #5d677a;
+      --accent: #38bdf8;
+      --casper: #38bdf8;
+      --christian: #34d399;
+      --espen: #f59e0b;
+      --danger: #f87171;
+      --ok: #34d399;
+      --radius: 12px;
+      --radius-sm: 8px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    button, input, select, textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    button { cursor: pointer; background: none; border: none; }
+
+    /* Login Gate */
+    #login-screen {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 1000;
+    }
+    #login-screen.hidden { display: none; }
+
+    .login-card {
+      width: 100%;
+      max-width: 340px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px 24px;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      color: var(--text);
+    }
+    .brand-title {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+
+    .input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .input:focus { border-color: var(--accent); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-weight: 500;
+      font-size: 13px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+    }
+    .btn:hover { background: var(--surface-3); border-color: var(--border-strong); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--text);
+      color: var(--bg);
+      border-color: var(--text);
+      font-weight: 600;
+    }
+    .btn-primary:hover { background: #d6deeb; border-color: #d6deeb; }
+    .btn-danger {
+      color: var(--danger);
+      border-color: rgba(248, 113, 113, 0.3);
+      background: rgba(248, 113, 113, 0.08);
+    }
+    .btn-danger:hover { background: rgba(248, 113, 113, 0.16); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; }
+    .btn-icon {
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+    }
+    .btn-icon:hover, .btn-icon.active { color: var(--text); background: var(--surface-2); border-color: var(--border-strong); }
+
+    .error-msg {
+      color: var(--danger);
+      font-size: 12px;
+      margin-top: 8px;
+      min-height: 16px;
+    }
+
+    /* App Shell */
+    #app { display: none; min-height: 100vh; padding-bottom: 84px; }
+    #app.visible { display: block; }
+
+    header.topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(11, 13, 17, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+    }
+    .sync-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-dim);
+    }
+    .sync-dot.online { background: var(--ok); }
+    .sync-dot.error { background: var(--danger); }
+    .sync-dot.loading { background: var(--espen); }
+
+    .desktop-nav {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 3px;
+      border-radius: 10px;
+    }
+    .nav-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 12px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-muted);
+      transition: background 0.15s, color 0.15s;
+    }
+    .nav-btn:hover { color: var(--text); }
+    .nav-btn.active { background: var(--surface-3); color: var(--text); }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Mobile Bottom Nav */
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 60;
+      background: rgba(19, 23, 32, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    }
+    .bnav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px 2px;
+      color: var(--text-muted);
+      font-size: 10px;
+      font-weight: 500;
+      border-radius: 8px;
+    }
+    .bnav-btn.active { color: var(--text); }
+    .bnav-btn.active svg { color: var(--accent); }
+
+    @media (min-width: 780px) {
+      .desktop-nav { display: flex; }
+      nav.bottom-nav { display: none; }
+      #app { padding-bottom: 40px; }
+    }
+
+    /* Main Container */
+    main.container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 18px 16px;
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Pills & Filters */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 16px;
+      align-items: center;
+    }
+    .pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      transition: all 0.15s;
+    }
+    .pill:hover { color: var(--text); border-color: var(--border-strong); }
+    .pill.active {
+      background: var(--text);
+      color: var(--bg);
+      border-color: var(--text);
+      font-weight: 600;
+    }
+
+    /* Cards & Grids */
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    @media (min-width: 720px) {
+      .grid-4 { grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    @media (min-width: 720px) {
+      .grid-3 { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    @media (min-width: 720px) {
+      .grid-2 { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .grid-4 .card, .grid-3 .card, .grid-2 .card { margin-bottom: 0; }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .card-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+    .card-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+    }
+    .kpi-value {
+      font-size: 24px;
+      font-weight: 650;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Rider Dots & Bars */
+    .rider-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .dot-Casper { background: var(--casper); }
+    .dot-Christian { background: var(--christian); }
+    .dot-Espen { background: var(--espen); }
+
+    .leader-row {
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .leader-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .leader-row:first-child { padding-top: 0; }
+    .leader-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 7px;
+    }
+    .leader-name {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .leader-rank {
+      color: var(--text-dim);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      width: 16px;
+    }
+    .leader-runs {
+      font-size: 17px;
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+    }
+    .leader-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+    .progress-track {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--bg);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    /* Charts */
+    .chart-wrap {
+      position: relative;
+      height: 270px;
+      width: 100%;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-variant-numeric: tabular-nums;
+    }
+    th, td {
+      padding: 9px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    th {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    td { font-size: 13px; }
+    tr:last-child td { border-bottom: none; }
+    .num { text-align: right; }
+    .pos { color: var(--ok); }
+    .neg { color: var(--danger); }
+    .muted { color: var(--text-muted); }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-muted);
+    }
+    .badge-hi { color: #fbbf24; border-color: rgba(251,191,36,0.28); background: rgba(251,191,36,0.08); }
+    .badge-ord { color: var(--text-muted); }
+    .badge-slopes { color: #38bdf8; border-color: rgba(56,189,248,0.28); background: rgba(56,189,248,0.08); }
+    .badge-bok { color: #cbd5e1; }
+    .badge-both { color: #34d399; border-color: rgba(52,211,153,0.28); background: rgba(52,211,153,0.08); }
+
+    /* Quick Entry Stepper */
+    .rider-entry-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .stepper {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .step-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 18px;
+      display: grid;
+      place-items: center;
+    }
+    .step-btn:hover { background: var(--surface-2); border-color: var(--border-strong); }
+    .step-input {
+      width: 56px;
+      text-align: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 4px;
+      font-size: 16px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Dropzone */
+    .dropzone {
+      border: 1.5px dashed var(--border-strong);
+      border-radius: 10px;
+      padding: 24px 16px;
+      text-align: center;
+      background: var(--bg);
+      transition: border-color 0.15s, background 0.15s;
+      cursor: pointer;
+    }
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.06);
+    }
+
+    /* Duel & Achievements */
+    .duel-row {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .duel-row:last-child { border-bottom: none; }
+    .duel-val {
+      font-size: 16px;
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+    }
+    .duel-val.right { text-align: right; }
+    .duel-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-align: center;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .duel-win { color: var(--text); }
+    .duel-lose { color: var(--text-dim); }
+
+    .ach-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 10px;
+    }
+    .ach-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 11px 12px;
+    }
+    .ach-title { font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+    .ach-desc { font-size: 11px; color: var(--text-muted); margin-bottom: 8px; }
+    .ach-holders { display: flex; flex-wrap: wrap; gap: 5px; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 200;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: var(--surface-3);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 500;
+      white-space: nowrap;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    @media (min-width: 780px) { #toast { bottom: 24px; } }
+
+    .price-input {
+      width: 74px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 7px;
+      text-align: right;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+    .price-input:focus { outline: none; border-color: var(--accent); }
+
+    .banner-warn {
+      background: rgba(245, 158, 11, 0.08);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      color: #fcd34d;
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 12px;
+      margin-bottom: 14px;
+      display: none;
+    }
+    .banner-warn.show { display: block; }
+
+    .subtabs {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 3px;
+      margin-bottom: 14px;
+    }
+    .subtab-btn {
+      padding: 7px 14px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      border-radius: 6px;
+    }
+    .subtab-btn.active { background: var(--surface-2); color: var(--text); }
+  </style>
+</head>
+<body>
+
+  <!-- Login Gate -->
+  <div id="login-screen">
+    <form class="login-card" id="login-form" autocomplete="off">
+      <div class="brand-row">
+        <div class="brand-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg>
+        </div>
+        <div class="brand-title">Skilogg</div>
+      </div>
+      <label class="field-label" for="pass-input">Hyttekode</label>
+      <input id="pass-input" class="input" type="password" placeholder="Skriv inn kode" autofocus required />
+      <div class="error-msg" id="login-error"></div>
+      <button type="submit" class="btn btn-primary" style="width:100%; margin-top:8px;">Lås opp</button>
+    </form>
+  </div>
+
+  <!-- Main App -->
+  <div id="app">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="top-left">
+          <div class="brand-icon">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg>
+          </div>
+          <span class="brand-title">Skilogg</span>
+          <span class="sync-pill" id="sync-pill" title="Tilkoblingsstatus til Firebase">
+            <span class="sync-dot loading" id="sync-dot"></span>
+            <span id="sync-label">Kobler til...</span>
+          </span>
+        </div>
+
+        <nav class="desktop-nav" aria-label="Hovedmeny">
+          <button class="nav-btn active" data-tab="oversikt">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+            Oversikt
+          </button>
+          <button class="nav-btn" data-tab="statistikk">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+            Statistikk
+          </button>
+          <button class="nav-btn" data-tab="okonomi">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M14.5 9a2.5 2.5 0 0 0-5 0c0 2.5 5 2 5 4.5a2.5 2.5 0 0 1-5 0"/><path d="M12 6v12"/></svg>
+            Økonomi
+          </button>
+          <button class="nav-btn" data-tab="logg">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            Logg
+          </button>
+          <button class="nav-btn" data-tab="registrer">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+            Registrer
+          </button>
+        </nav>
+
+        <div class="top-right">
+          <button class="btn-icon" id="settings-btn" data-tab="innstillinger" title="Innstillinger">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+          <button class="btn-icon" id="lock-btn" title="Lås appen">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <div class="banner-warn" id="firebase-banner"></div>
+
+      <!-- TAB 1: OVERSIKT -->
+      <section id="tab-oversikt" class="tab-panel active">
+        <div class="filter-bar" id="overview-season-pills"></div>
+
+        <div class="grid-4" id="overview-kpis"></div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Toppliste</div>
+            <div class="card-sub" id="leaderboard-subtitle"></div>
+          </div>
+          <div id="leaderboard-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title" id="overview-chart-title">Turer per sesong</div>
+            <div class="card-sub" id="overview-chart-sub"></div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="overview-chart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: STATISTIKK -->
+      <section id="tab-statistikk" class="tab-panel">
+        <div class="filter-bar" id="stats-season-pills"></div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Rekordtavle</div>
+              <div class="card-sub" id="records-sub"></div>
+            </div>
+            <div id="records-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Slopes GPS-rekorder</div>
+              <div class="card-sub" id="slopes-records-sub"></div>
+            </div>
+            <div id="slopes-records-list"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Duell</div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <select id="duel-a" class="input" style="width:auto; padding:5px 10px; font-size:12px;"></select>
+              <span class="muted" style="font-size:12px;">mot</span>
+              <select id="duel-b" class="input" style="width:auto; padding:5px 10px; font-size:12px;"></select>
+            </div>
+          </div>
+          <div id="duel-body"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Milepæler</div>
+            <div class="card-sub">Alle sesonger samlet</div>
+          </div>
+          <div class="ach-grid" id="achievements-grid"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: ØKONOMI -->
+      <section id="tab-okonomi" class="tab-panel">
+        <div class="filter-bar" id="econ-season-pills"></div>
+
+        <div class="grid-4" id="econ-kpis"></div>
+
+        <div class="card" id="breakeven-card">
+          <div class="card-header">
+            <div class="card-title">Inntjening 2026/2027</div>
+            <div class="card-sub">Dagskortverdi opp mot betalt sesongkort</div>
+          </div>
+          <div id="breakeven-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Sesongkort mot dagskort og enkelttur</div>
+            <div class="card-sub">Kun sesonger med registrert prisliste</div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="econ-chart"></canvas>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Per sesong</div>
+            <div class="card-sub">Høysesong: lørdager, 20. des–1. jan, uke 7–9 og påske</div>
+          </div>
+          <div class="table-wrap">
+            <table id="econ-season-table"></table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Per person</div>
+            <div class="card-sub" id="econ-person-sub"></div>
+          </div>
+          <div class="table-wrap">
+            <table id="econ-person-table"></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: LOGG -->
+      <section id="tab-logg" class="tab-panel">
+        <div class="card" style="padding:12px 14px;">
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+            <select id="log-filter-season" class="input" style="width:auto; min-width:130px; padding:7px 10px; font-size:12px;"></select>
+            <select id="log-filter-person" class="input" style="width:auto; min-width:120px; padding:7px 10px; font-size:12px;">
+              <option value="all">Alle kjørere</option>
+              <option value="Casper">Casper</option>
+              <option value="Christian">Christian</option>
+              <option value="Espen">Espen</option>
+            </select>
+            <select id="log-filter-source" class="input" style="width:auto; min-width:120px; padding:7px 10px; font-size:12px;">
+              <option value="all">Alle kilder</option>
+              <option value="bok">Bok</option>
+              <option value="bok+slopes">Bok + Slopes</option>
+              <option value="slopes">Slopes</option>
+              <option value="manuell">Manuell</option>
+            </select>
+            <span class="muted" id="log-count" style="margin-left:auto; font-size:12px;"></span>
+          </div>
+        </div>
+
+        <div class="card" style="padding:0;">
+          <div class="table-wrap">
+            <table id="log-table"></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: REGISTRER -->
+      <section id="tab-registrer" class="tab-panel">
+        <div class="subtabs">
+          <button class="subtab-btn active" data-regmode="quick">Rask registrering</button>
+          <button class="subtab-btn" data-regmode="slopes">Importer .slopes-filer</button>
+        </div>
+
+        <!-- Quick Multi-Rider Entry -->
+        <div id="reg-quick" class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Registrer skidag</div>
+              <div class="card-sub">Legg inn turer for én eller flere samtidig</div>
+            </div>
+            <span id="reg-date-badge" class="badge"></span>
+          </div>
+
+          <div class="grid-2" style="margin-bottom:14px;">
+            <div>
+              <label class="field-label" for="reg-date">Dato</label>
+              <input id="reg-date" type="date" class="input" />
+            </div>
+            <div>
+              <label class="field-label" for="reg-note">Notat (valgfritt)</label>
+              <input id="reg-note" type="text" class="input" placeholder="F.eks. pudder, vind, påske..." />
+            </div>
+          </div>
+
+          <div id="reg-existing-hint" class="banner-warn"></div>
+
+          <div style="display:grid; gap:10px; margin-bottom:16px;" id="quick-riders-list"></div>
+
+          <div style="display:flex; justify-content:flex-end; gap:8px;">
+            <button type="button" class="btn" id="quick-reset-btn">Nullstill</button>
+            <button type="button" class="btn btn-primary" id="quick-save-btn">Lagre skidag</button>
+          </div>
+        </div>
+
+        <!-- Slopes Importer -->
+        <div id="reg-slopes" class="card" style="display:none;">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Importer fra Slopes</div>
+              <div class="card-sub">Leser .slopes-filer rett i nettleseren. Boka har alltid rett på antall turer ved overlapp.</div>
+            </div>
+          </div>
+
+          <div style="margin-bottom:14px; max-width:240px;">
+            <label class="field-label" for="slopes-person">Hvem tilhører filene?</label>
+            <select id="slopes-person" class="input">
+              <option value="Casper">Casper</option>
+              <option value="Christian">Christian</option>
+              <option value="Espen">Espen</option>
+            </select>
+          </div>
+
+          <div class="dropzone" id="slopes-dropzone">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="color:var(--text-muted); margin-bottom:6px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <div style="font-weight:500; margin-bottom:3px;">Velg eller slipp .slopes-filer her</div>
+            <div class="muted" style="font-size:12px;">Du kan velge flere filer samtidig</div>
+            <input type="file" id="slopes-file-input" accept=".slopes,.zip" multiple style="display:none;" />
+          </div>
+
+          <div id="slopes-preview-wrap" style="display:none; margin-top:16px;">
+            <div class="card-header">
+              <div class="card-title" id="slopes-preview-title">Forhåndsvisning</div>
+              <button type="button" class="btn btn-sm" id="slopes-clear-btn">Tøm liste</button>
+            </div>
+            <div class="table-wrap" style="margin-bottom:14px;">
+              <table id="slopes-preview-table"></table>
+            </div>
+            <div style="display:flex; justify-content:flex-end;">
+              <button type="button" class="btn btn-primary" id="slopes-save-btn">Lagre Slopes-import</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: INNSTILLINGER -->
+      <section id="tab-innstillinger" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Sesongkortpriser (betalt beløp)</div>
+              <div class="card-sub">Pris etter 10 % tidlig-rabatt. 0 kr betyr gratis kort (0–6 år).</div>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="save-prices-btn">Lagre priser</button>
+          </div>
+          <div class="table-wrap">
+            <table id="settings-pass-table"></table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Heiskortpriser per sesong (Rauland Skisenter)</div>
+              <div class="card-sub">La felt stå tomme for sesonger uten bekreftet prisliste</div>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="save-unit-prices-btn">Lagre priser</button>
+          </div>
+          <div class="table-wrap">
+            <table id="settings-unit-table"></table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Backup og bokdata</div>
+              <div class="card-sub">Eksporter sikkerhetskopi eller synkroniser manglende økter fra boka</div>
+            </div>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <button type="button" class="btn" id="export-json-btn">Last ned backup (JSON)</button>
+            <button type="button" class="btn" id="export-csv-btn">Last ned CSV</button>
+            <button type="button" class="btn" id="resync-book-btn">Synk manglende bokdata (298 økter)</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="bottom-nav" aria-label="Mobilmeny">
+      <button class="bnav-btn active" data-tab="oversikt">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+        <span>Oversikt</span>
+      </button>
+      <button class="bnav-btn" data-tab="statistikk">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+        <span>Statistikk</span>
+      </button>
+      <button class="bnav-btn" data-tab="okonomi">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M14.5 9a2.5 2.5 0 0 0-5 0c0 2.5 5 2 5 4.5a2.5 2.5 0 0 1-5 0"/><path d="M12 6v12"/></svg>
+        <span>Økonomi</span>
+      </button>
+      <button class="bnav-btn" data-tab="logg">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        <span>Logg</span>
+      </button>
+      <button class="bnav-btn" data-tab="registrer">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+        <span>Registrer</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Edit Modal -->
+  <div class="modal-backdrop" id="edit-modal">
+    <div class="modal">
+      <div class="card-header">
+        <div class="card-title" id="edit-modal-title">Rediger økt</div>
+        <button type="button" class="btn-icon" id="edit-close-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="edit-form" style="display:grid; gap:12px;">
+        <input type="hidden" id="edit-id" />
+        <div class="grid-2" style="margin-bottom:0;">
+          <div>
+            <label class="field-label" for="edit-runs">Totalt antall turer</label>
+            <input id="edit-runs" type="number" min="1" max="150" class="input" required />
+          </div>
+          <div>
+            <label class="field-label" for="edit-extra">Herav lagt til manuelt</label>
+            <input id="edit-extra" type="number" min="0" max="100" class="input" />
+          </div>
+        </div>
+        <div class="grid-3" style="margin-bottom:0;">
+          <div>
+            <label class="field-label" for="edit-vert">Høydemeter (m)</label>
+            <input id="edit-vert" type="number" min="0" step="1" class="input" placeholder="—" />
+          </div>
+          <div>
+            <label class="field-label" for="edit-speed">Toppfart (km/t)</label>
+            <input id="edit-speed" type="number" min="0" step="0.1" class="input" placeholder="—" />
+          </div>
+          <div>
+            <label class="field-label" for="edit-dist">Distanse (km)</label>
+            <input id="edit-dist" type="number" min="0" step="0.1" class="input" placeholder="—" />
+          </div>
+        </div>
+        <div>
+          <label class="field-label" for="edit-note">Notat</label>
+          <input id="edit-note" type="text" class="input" />
+        </div>
+        <div style="display:flex; justify-content:space-between; gap:8px; margin-top:4px;">
+          <button type="button" class="btn btn-danger" id="edit-delete-btn">Slett økt</button>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn" id="edit-cancel-btn">Avbryt</button>
+            <button type="submit" class="btn btn-primary">Lagre</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal (replaces native confirm) -->
+  <div class="modal-backdrop" id="confirm-modal">
+    <div class="modal" style="max-width:360px;">
+      <div class="card-title" id="confirm-title" style="margin-bottom:8px;">Bekreft</div>
+      <div class="muted" id="confirm-msg" style="margin-bottom:18px; font-size:13px;"></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn" id="confirm-cancel-btn">Avbryt</button>
+        <button type="button" class="btn btn-danger" id="confirm-ok-btn">Slett</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
+    import {
+      getFirestore, collection, doc, setDoc, deleteDoc, getDoc, getDocs,
+      onSnapshot, writeBatch
+    } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+
+    // === FIREBASE CONFIG ===
+    const firebaseConfig = {
+      apiKey: "AIzaSyAW1mSLu9x0aGjblFxwjOY-GCLSvbSu-Lw",
+      authDomain: "skilogg1.firebaseapp.com",
+      projectId: "skilogg1",
+      storageBucket: "skilogg1.firebasestorage.app",
+      messagingSenderId: "20805167527",
+      appId: "1:20805167527:web:73783c2c062bca899c2e82",
+      measurementId: "G-G4V8XKVT16"
+    };
+
+    const PASS_CODE = "hytte";
+    const UNLOCK_KEY = "skilogg_unlocked_v1";
+    const RIDERS = ["Casper", "Christian", "Espen"];
+    const RIDER_COLORS = { Casper: "#38bdf8", Christian: "#34d399", Espen: "#f59e0b" };
+    const SEASONS_ORDER = ["2021/2022", "2022/2023", "2023/2024", "2024/2025", "2025/2026", "2026/2027"];
+
+    // 298 verified book entries (2 793 runs)
+    const BOOK_SEED = [["2021-12-18","Casper",5],["2021-12-27","Casper",10],["2021-12-27","Espen",5],["2021-12-28","Casper",10],["2021-12-28","Espen",1],["2021-12-29","Casper",10],["2021-12-29","Espen",2],["2021-12-31","Casper",10],["2022-01-01","Casper",4],["2022-01-02","Casper",5],["2022-01-08","Casper",10],["2022-01-08","Espen",10],["2022-01-22","Casper",10],["2022-01-23","Casper",10],["2022-02-13","Casper",10],["2022-02-13","Espen",10],["2022-02-22","Casper",5],["2022-02-23","Casper",9],["2022-02-23","Christian",5],["2022-02-23","Espen",8],["2022-02-24","Casper",4],["2022-02-24","Christian",3],["2022-02-24","Espen",3],["2022-02-26","Casper",4],["2022-02-26","Espen",1],["2022-02-27","Casper",10],["2022-02-27","Espen",10],["2022-03-11","Espen",7],["2022-04-02","Casper",8],["2022-04-02","Christian",5],["2022-04-02","Espen",5],["2022-04-14","Casper",10],["2022-04-14","Espen",5],["2022-04-15","Casper",5],["2022-04-15","Espen",5],["2022-04-16","Casper",5],["2022-04-17","Casper",5],["2022-04-17","Espen",10],["2022-12-03","Casper",8],["2022-12-03","Espen",5],["2022-12-17","Casper",5],["2022-12-17","Espen",5],["2022-12-18","Casper",7],["2022-12-18","Christian",1],["2022-12-18","Espen",5],["2022-12-23","Casper",6],["2022-12-27","Casper",6],["2022-12-27","Espen",6],["2022-12-28","Casper",7],["2022-12-28","Christian",5],["2022-12-28","Espen",6],["2022-12-30","Casper",6],["2022-12-31","Casper",7],["2023-01-21","Casper",10],["2023-01-21","Espen",10],["2023-01-28","Casper",8],["2023-01-28","Christian",3],["2023-01-28","Espen",7],["2023-01-29","Casper",10],["2023-01-29","Christian",8],["2023-01-29","Espen",8],["2023-02-04","Casper",10],["2023-02-04","Christian",9],["2023-02-04","Espen",9],["2023-02-05","Casper",10],["2023-02-05","Christian",6],["2023-02-05","Espen",6],["2023-02-11","Christian",10],["2023-02-11","Espen",10],["2023-02-12","Christian",9],["2023-02-12","Espen",9],["2023-02-19","Casper",8],["2023-02-19","Christian",8],["2023-02-19","Espen",10],["2023-02-21","Casper",10],["2023-02-21","Christian",8],["2023-02-21","Espen",10],["2023-03-04","Casper",8],["2023-03-04","Christian",8],["2023-03-04","Espen",14],["2023-03-05","Casper",12],["2023-03-05","Christian",9],["2023-03-05","Espen",9],["2023-03-18","Casper",14],["2023-03-18","Christian",3],["2023-03-18","Espen",13],["2023-03-19","Casper",7],["2023-03-19","Christian",7],["2023-03-19","Espen",7],["2023-04-02","Casper",12],["2023-04-02","Espen",10],["2023-04-03","Christian",7],["2023-04-03","Espen",7],["2023-04-04","Casper",10],["2023-04-05","Christian",7],["2023-04-05","Espen",7],["2023-04-15","Casper",7],["2023-12-23","Casper",8],["2023-12-23","Christian",4],["2023-12-26","Casper",18],["2023-12-26","Christian",3],["2023-12-26","Espen",14],["2023-12-27","Casper",7],["2023-12-27","Espen",8],["2023-12-29","Casper",4],["2024-01-06","Casper",22],["2024-01-06","Espen",20],["2024-01-07","Casper",25],["2024-01-07","Espen",13],["2024-01-13","Casper",17],["2024-01-13","Christian",20],["2024-01-13","Espen",20],["2024-01-14","Casper",10],["2024-02-17","Casper",7],["2024-02-18","Casper",13],["2024-02-18","Christian",18],["2024-02-18","Espen",10],["2024-02-19","Casper",12],["2024-02-19","Christian",24],["2024-02-19","Espen",5],["2024-02-21","Casper",25],["2024-02-21","Christian",14],["2024-02-21","Espen",7],["2024-02-22","Casper",16],["2024-02-22","Christian",17],["2024-02-22","Espen",17],["2024-03-02","Christian",7],["2024-03-02","Espen",7],["2024-03-03","Christian",1],["2024-03-03","Espen",1],["2024-03-09","Casper",12],["2024-03-09","Christian",8],["2024-03-09","Espen",8],["2024-03-15","Christian",7],["2024-03-15","Espen",7],["2024-03-16","Christian",12],["2024-03-16","Espen",12],["2024-03-23","Casper",9],["2024-03-23","Christian",9],["2024-03-23","Espen",9],["2024-03-24","Casper",10],["2024-03-24","Christian",10],["2024-03-24","Espen",10],["2024-03-25","Casper",10],["2024-03-25","Christian",10],["2024-03-25","Espen",10],["2024-03-26","Casper",15],["2024-03-26","Christian",8],["2024-03-26","Espen",8],["2024-03-27","Christian",15],["2024-03-27","Espen",6],["2024-03-31","Christian",9],["2024-03-31","Espen",9],["2024-04-01","Casper",11],["2024-04-01","Christian",11],["2024-04-01","Espen",11],["2024-12-08","Casper",10],["2024-12-08","Espen",10],["2024-12-14","Casper",22],["2024-12-14","Espen",15],["2024-12-15","Casper",10],["2024-12-15","Espen",10],["2024-12-22","Casper",8],["2024-12-22","Christian",5],["2024-12-22","Espen",5],["2024-12-23","Christian",4],["2024-12-23","Espen",4],["2024-12-26","Casper",8],["2024-12-28","Casper",11],["2024-12-28","Christian",2],["2024-12-28","Espen",4],["2025-01-02","Casper",15],["2025-01-02","Christian",14],["2025-01-02","Espen",14],["2025-01-03","Casper",13],["2025-01-03","Christian",7],["2025-01-03","Espen",7],["2025-01-04","Casper",13],["2025-01-04","Christian",18],["2025-01-04","Espen",15],["2025-01-11","Casper",19],["2025-01-11","Espen",14],["2025-01-12","Casper",16],["2025-01-12","Espen",16],["2025-01-18","Casper",15],["2025-01-18","Espen",15],["2025-01-19","Casper",14],["2025-01-19","Espen",14],["2025-01-25","Casper",19],["2025-01-25","Christian",22],["2025-01-25","Espen",15],["2025-01-26","Casper",21],["2025-01-26","Christian",21],["2025-01-26","Espen",21],["2025-02-09","Casper",11],["2025-02-09","Espen",11],["2025-02-16","Casper",13],["2025-02-16","Christian",16],["2025-02-16","Espen",12],["2025-02-18","Casper",10],["2025-02-19","Casper",14],["2025-02-19","Christian",11],["2025-02-19","Espen",11],["2025-03-01","Casper",9],["2025-03-01","Christian",10],["2025-03-01","Espen",9],["2025-03-15","Casper",10],["2025-03-15","Christian",10],["2025-03-15","Espen",10],["2025-03-16","Casper",7],["2025-03-16","Christian",6],["2025-03-16","Espen",6],["2025-03-22","Casper",12],["2025-03-22","Christian",21],["2025-03-22","Espen",12],["2025-12-06","Casper",7],["2025-12-07","Casper",8],["2025-12-07","Christian",8],["2025-12-14","Christian",8],["2025-12-21","Casper",9],["2025-12-21","Espen",8],["2025-12-23","Casper",5],["2025-12-23","Christian",5],["2025-12-25","Casper",8],["2025-12-25","Christian",8],["2025-12-25","Espen",4],["2025-12-27","Casper",6],["2025-12-27","Christian",6],["2025-12-27","Espen",6],["2025-12-29","Casper",10],["2025-12-29","Christian",9],["2025-12-29","Espen",7],["2025-12-30","Casper",7],["2025-12-31","Casper",11],["2025-12-31","Espen",4],["2026-01-01","Casper",11],["2026-01-01","Christian",6],["2026-01-01","Espen",4],["2026-01-02","Casper",7],["2026-01-02","Espen",4],["2026-01-10","Casper",13],["2026-01-10","Christian",13],["2026-01-10","Espen",8],["2026-01-11","Casper",16],["2026-01-11","Christian",16],["2026-01-24","Casper",8],["2026-01-24","Christian",8],["2026-01-24","Espen",6],["2026-02-07","Casper",27],["2026-02-07","Christian",5],["2026-02-07","Espen",4],["2026-02-08","Casper",14],["2026-02-08","Christian",5],["2026-02-14","Christian",23],["2026-02-14","Espen",10],["2026-02-15","Christian",4],["2026-02-15","Espen",1],["2026-02-17","Casper",6],["2026-02-17","Christian",6],["2026-02-18","Christian",8],["2026-02-19","Casper",13],["2026-02-19","Christian",10],["2026-02-19","Espen",6],["2026-02-20","Casper",8],["2026-02-20","Christian",8],["2026-02-22","Casper",13],["2026-02-22","Christian",13],["2026-03-07","Casper",4],["2026-03-07","Christian",4],["2026-03-07","Espen",4],["2026-03-08","Christian",10],["2026-03-14","Casper",12],["2026-03-14","Espen",6],["2026-03-21","Christian",11],["2026-03-21","Espen",6],["2026-03-29","Casper",6],["2026-03-29","Christian",5],["2026-03-30","Christian",8],["2026-04-03","Casper",7],["2026-04-03","Christian",7],["2026-12-05","Casper",12],["2026-12-05","Christian",12],["2026-12-05","Espen",5],["2026-12-06","Casper",12],["2026-12-06","Espen",6],["2026-12-19","Casper",8],["2026-12-20","Casper",8],["2026-12-20","Christian",8],["2026-12-20","Espen",1],["2026-12-27","Casper",6],["2026-12-27","Christian",7],["2026-12-27","Espen",3],["2026-12-28","Casper",6],["2026-12-28","Christian",10],["2026-12-29","Casper",11],["2026-12-30","Casper",10],["2026-12-30","Christian",13],["2026-12-30","Espen",7]];
+
+    const DEFAULT_SEASON_PASSES = {
+      "2021/2022": { Casper: 3798, Espen: 4752, Christian: 0 },
+      "2022/2023": { Casper: 3798, Espen: 4752, Christian: 0 },
+      "2023/2024": { Casper: 4023, Espen: 5040, Christian: 4023 },
+      "2024/2025": { Casper: 4266, Espen: 5346, Christian: 4266 },
+      "2025/2026": { Casper: 4437, Espen: 5562, Christian: 4437 },
+      "2026/2027": { Casper: 4617, Espen: 5787, Christian: 4617 }
+    };
+
+    const DEFAULT_UNIT_PRICES = {
+      "2021/2022": { vOrd: null, vHoy: null, uOrd: null, uHoy: null, vEnk: null, uEnk: null },
+      "2022/2023": { vOrd: null, vHoy: null, uOrd: null, uHoy: null, vEnk: null, uEnk: null },
+      "2023/2024": { vOrd: null, vHoy: null, uOrd: null, uHoy: null, vEnk: null, uEnk: null },
+      "2024/2025": { vOrd: 530, vHoy: 590, uOrd: 380, uHoy: 480, vEnk: 110, uEnk: 80 },
+      "2025/2026": { vOrd: 550, vHoy: 610, uOrd: 400, uHoy: 500, vEnk: 110, uEnk: 80 },
+      "2026/2027": { vOrd: 570, vHoy: 630, uOrd: 420, uHoy: 520, vEnk: 110, uEnk: 80 }
+    };
+
+    // === STATE ===
+    let db = null;
+    let auth = null;
+    let isCloudReady = false;
+    let sessions = [];
+    let seasonPasses = structuredClone(DEFAULT_SEASON_PASSES);
+    let unitPrices = structuredClone(DEFAULT_UNIT_PRICES);
+    let pendingSlopes = [];
+
+    let selectedOverviewSeason = "all";
+    let selectedStatsSeason = "all";
+    let selectedEconSeason = "all";
+    let overviewChart = null;
+    let econChart = null;
+
+    // === DATE & SEASON HELPERS ===
+    function getSeasonFromDate(dateStr) {
+      const [y, m] = dateStr.split("-").map(Number);
+      return m >= 8 ? `${y}/${y + 1}` : `${y - 1}/${y}`;
+    }
+
+    function getAllSeasons() {
+      const set = new Set(SEASONS_ORDER);
+      sessions.forEach(s => set.add(s.season || getSeasonFromDate(s.date)));
+      return Array.from(set).sort();
+    }
+
+    function easterSunday(year) {
+      const a = year % 19;
+      const b = Math.floor(year / 100);
+      const c = year % 100;
+      const d = Math.floor(b / 4);
+      const e = b % 4;
+      const f = Math.floor((b + 8) / 25);
+      const g = Math.floor((b - f + 1) / 3);
+      const h = (19 * a + b - d - g + 15) % 30;
+      const i = Math.floor(c / 4);
+      const k = c % 4;
+      const l = (32 + 2 * e + 2 * i - h - k) % 7;
+      const m = Math.floor((a + 11 * h + 22 * l) / 451);
+      const month = Math.floor((h + l - 7 * m + 114) / 31);
+      const day = ((h + l - 7 * m + 114) % 31) + 1;
+      return new Date(Date.UTC(year, month - 1, day));
+    }
+
+    function getISOWeek(dateObj) {
+      const d = new Date(Date.UTC(dateObj.getUTCFullYear(), dateObj.getUTCMonth(), dateObj.getUTCDate()));
+      const dayNum = d.getUTCDay() || 7;
+      d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+      return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+    }
+
+    function checkHighSeason(dateStr) {
+      const [y, m, d] = dateStr.split("-").map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d));
+      const dow = dt.getUTCDay(); // 0=Sun, 6=Sat
+      if (dow === 6) return { high: true, reason: "Lørdag" };
+      if ((m === 12 && d >= 20) || (m === 1 && d === 1)) return { high: true, reason: "Jul/nyttår" };
+      const wk = getISOWeek(dt);
+      if (wk === 7 || wk === 8 || wk === 9) return { high: true, reason: `Uke ${wk}` };
+      const easter = easterSunday(y);
+      const diffDays = Math.round((dt - easter) / 86400000);
+      if (diffDays >= -7 && diffDays <= 1) return { high: true, reason: "Påske" };
+      return { high: false, reason: "Ordinær" };
+    }
+
+    const WD_NO = ["Søn", "Man", "Tir", "Ons", "Tor", "Fre", "Lør"];
+    function formatDateNo(dateStr) {
+      const [y, m, d] = dateStr.split("-").map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d));
+      return `${String(d).padStart(2, "0")}.${String(m).padStart(2, "0")}.${y} (${WD_NO[dt.getUTCDay()]})`;
+    }
+    function formatShortDate(dateStr) {
+      const [, m, d] = dateStr.split("-");
+      return `${Number(d)}.${Number(m)}`;
+    }
+    function fmtNum(n, dec = 0) {
+      if (n === null || n === undefined || Number.isNaN(n)) return "—";
+      return Number(n).toLocaleString("nb-NO", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    }
+    function fmtKr(n) {
+      if (n === null || n === undefined || Number.isNaN(n)) return "—";
+      return `${Math.round(n).toLocaleString("nb-NO")} kr`;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function askConfirm(title, message, onConfirm) {
+      const modal = document.getElementById("confirm-modal");
+      document.getElementById("confirm-title").textContent = title;
+      document.getElementById("confirm-msg").textContent = message;
+      modal.classList.add("open");
+
+      const okBtn = document.getElementById("confirm-ok-btn");
+      const cancelBtn = document.getElementById("confirm-cancel-btn");
+      const close = () => modal.classList.remove("open");
+
+      okBtn.onclick = async () => { close(); await onConfirm(); };
+      cancelBtn.onclick = close;
+      modal.onclick = (e) => { if (e.target === modal) close(); };
+    }
+
+    function setSyncState(state, text, bannerMsg = "") {
+      const dot = document.getElementById("sync-dot");
+      const label = document.getElementById("sync-label");
+      const banner = document.getElementById("firebase-banner");
+      dot.className = "sync-dot " + state;
+      label.textContent = text;
+      if (bannerMsg) {
+        banner.textContent = bannerMsg;
+        banner.classList.add("show");
+      } else {
+        banner.classList.remove("show");
+      }
+    }
+
+    function makeSeedSession(entry) {
+      const [date, person, runs] = entry;
+      return {
+        id: `${date}_${person}`,
+        date,
+        season: getSeasonFromDate(date),
+        person,
+        runs: Number(runs),
+        bookRuns: Number(runs),
+        slopesRuns: null,
+        manualExtraRuns: 0,
+        source: "bok",
+        verticalM: null,
+        topSpeedKmh: null,
+        distanceKm: null,
+        note: "",
+        updatedAt: new Date().toISOString()
+      };
+    }
+
+    // Load initial local data immediately so UI renders instantly
+    sessions = BOOK_SEED.map(makeSeedSession);
+
+    // === LOGIN GATE ===
+    const loginScreen = document.getElementById("login-screen");
+    const appEl = document.getElementById("app");
+    const passInput = document.getElementById("pass-input");
+    const loginErr = document.getElementById("login-error");
+
+    function unlockApp() {
+      loginScreen.classList.add("hidden");
+      appEl.classList.add("visible");
+      initFirebase();
+      renderAll();
+    }
+
+    if (localStorage.getItem(UNLOCK_KEY) === "1") {
+      unlockApp();
+    }
+
+    document.getElementById("login-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (passInput.value.trim().toLowerCase() === PASS_CODE) {
+        localStorage.setItem(UNLOCK_KEY, "1");
+        loginErr.textContent = "";
+        passInput.value = "";
+        unlockApp();
+      } else {
+        loginErr.textContent = "Feil kode.";
+        passInput.select();
+      }
+    });
+
+    document.getElementById("lock-btn").addEventListener("click", () => {
+      localStorage.removeItem(UNLOCK_KEY);
+      appEl.classList.remove("visible");
+      loginScreen.classList.remove("hidden");
+      passInput.value = "";
+      passInput.focus();
+    });
+
+    // === FIREBASE INIT & SYNC ===
+    let fbStarted = false;
+    async function initFirebase() {
+      if (fbStarted) return;
+      fbStarted = true;
+      setSyncState("loading", "Kobler til...");
+      try {
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        await signInAnonymously(auth);
+
+        onAuthStateChanged(auth, async (user) => {
+          if (!user) return;
+          try {
+            const metaRef = doc(db, "skilogg_meta", "config");
+            const metaSnap = await getDoc(metaRef);
+            if (metaSnap.exists()) {
+              const data = metaSnap.data();
+              if (data.seasonPasses) seasonPasses = mergePriceMaps(DEFAULT_SEASON_PASSES, data.seasonPasses);
+              if (data.unitPrices) unitPrices = mergePriceMaps(DEFAULT_UNIT_PRICES, data.unitPrices);
+            } else {
+              setSyncState("loading", "Lagrer bokdata...");
+              await setDoc(metaRef, {
+                seasonPasses: DEFAULT_SEASON_PASSES,
+                unitPrices: DEFAULT_UNIT_PRICES,
+                seededBook: true,
+                updatedAt: new Date().toISOString()
+              });
+              await seedMissingBookEntries(true);
+            }
+
+            onSnapshot(metaRef, (snap) => {
+              if (!snap.exists()) return;
+              const data = snap.data();
+              if (data.seasonPasses) seasonPasses = mergePriceMaps(DEFAULT_SEASON_PASSES, data.seasonPasses);
+              if (data.unitPrices) unitPrices = mergePriceMaps(DEFAULT_UNIT_PRICES, data.unitPrices);
+              renderEconomy();
+              renderSettings();
+            });
+
+            onSnapshot(collection(db, "skilogg_sessions"), (snap) => {
+              const list = [];
+              snap.forEach((d) => {
+                const v = d.data();
+                if (v && v.date && v.person && RIDERS.includes(v.person)) {
+                  list.push({ id: d.id, ...v });
+                }
+              });
+              sessions = list;
+              isCloudReady = true;
+              setSyncState("online", "Tilkoblet");
+              renderAll();
+            }, (err) => {
+              console.error("Firestore snapshot error:", err);
+              setSyncState("error", "Firestore-feil", "Kunne ikke lese fra Firestore. Sjekk at Firestore Database er opprettet og at reglene tillater lesing/skriving.");
+            });
+          } catch (err) {
+            console.error("Firebase setup error:", err);
+            setSyncState("error", "Databasefeil", `Firebase-feil: ${err.message}. Sjekk at Firestore Database er opprettet i Firebase Console.`);
+          }
+        });
+      } catch (err) {
+        console.error("Auth error:", err);
+        setSyncState("error", "Innloggingsfeil", `Kunne ikke logge inn mot Firebase (${err.code || err.message}). Sjekk at Anonymous-innlogging er slått på under Authentication.`);
+      }
+    }
+
+    function mergePriceMaps(defaults, saved) {
+      const out = structuredClone(defaults);
+      for (const s of Object.keys(saved || {})) {
+        out[s] = { ...(out[s] || {}), ...(saved[s] || {}) };
+      }
+      return out;
+    }
+
+    async function seedMissingBookEntries(silent = false) {
+      if (!db) return;
+      const existingSnap = await getDocs(collection(db, "skilogg_sessions"));
+      const existingIds = new Set();
+      existingSnap.forEach(d => existingIds.add(d.id));
+
+      const toAdd = BOOK_SEED.map(makeSeedSession).filter(item => !existingIds.has(item.id));
+      if (toAdd.length === 0) {
+        if (!silent) showToast("Alle 298 økter fra boka ligger allerede inne");
+        return;
+      }
+
+      for (let i = 0; i < toAdd.length; i += 400) {
+        const batch = writeBatch(db);
+        for (const item of toAdd.slice(i, i + 400)) {
+          const { id, ...payload } = item;
+          batch.set(doc(db, "skilogg_sessions", id), payload);
+        }
+        await batch.commit();
+      }
+      if (!silent) showToast(`La til ${toAdd.length} manglende økter fra boka`);
+    }
+
+    async function saveSessionDoc(item) {
+      const id = `${item.date}_${item.person}`;
+      const payload = {
+        date: item.date,
+        season: getSeasonFromDate(item.date),
+        person: item.person,
+        runs: Number(item.runs),
+        bookRuns: item.bookRuns ?? null,
+        slopesRuns: item.slopesRuns ?? null,
+        manualExtraRuns: Number(item.manualExtraRuns || 0),
+        source: item.source || "manuell",
+        verticalM: item.verticalM ?? null,
+        topSpeedKmh: item.topSpeedKmh ?? null,
+        distanceKm: item.distanceKm ?? null,
+        note: item.note || "",
+        updatedAt: new Date().toISOString()
+      };
+      if (db && isCloudReady) {
+        await setDoc(doc(db, "skilogg_sessions", id), payload);
+      } else {
+        const idx = sessions.findIndex(s => s.id === id);
+        if (idx >= 0) sessions[idx] = { id, ...payload };
+        else sessions.push({ id, ...payload });
+        renderAll();
+      }
+    }
+
+    async function deleteSessionDoc(id) {
+      if (db && isCloudReady) {
+        await deleteDoc(doc(db, "skilogg_sessions", id));
+      } else {
+        sessions = sessions.filter(s => s.id !== id);
+        renderAll();
+      }
+    }
+
+    async function saveMetaConfig() {
+      if (db && isCloudReady) {
+        await setDoc(doc(db, "skilogg_meta", "config"), {
+          seasonPasses,
+          unitPrices,
+          seededBook: true,
+          updatedAt: new Date().toISOString()
+        }, { merge: true });
+      }
+    }
+
+    // === NAVIGATION ===
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      document.getElementById(`tab-${tabName}`)?.classList.add("active");
+      document.querySelectorAll("[data-tab]").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === tabName);
+      });
+      if (tabName === "oversikt") renderOverview();
+      if (tabName === "statistikk") renderStats();
+      if (tabName === "okonomi") renderEconomy();
+      if (tabName === "logg") renderLog();
+      if (tabName === "registrer") renderQuickFormState();
+      if (tabName === "innstillinger") renderSettings();
+    }
+
+    document.querySelectorAll("[data-tab]").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    // === FILTER HELPERS ===
+    function filterBySeason(list, season) {
+      if (season === "all") return list;
+      return list.filter(s => (s.season || getSeasonFromDate(s.date)) === season);
+    }
+
+    function renderSeasonPills(containerId, current, onSelect) {
+      const container = document.getElementById(containerId);
+      const seasons = getAllSeasons().slice().reverse();
+      const items = [{ key: "all", label: "Alle år" }, ...seasons.map(s => ({ key: s, label: s }))];
+      container.innerHTML = items.map(it => `
+        <button class="pill ${current === it.key ? "active" : ""}" data-s="${it.key}">${it.label}</button>
+      `).join("");
+      container.querySelectorAll(".pill").forEach(btn => {
+        btn.addEventListener("click", () => onSelect(btn.dataset.s));
+      });
+    }
+
+    // === TAB 1: OVERSIKT ===
+    function renderOverview() {
+      renderSeasonPills("overview-season-pills", selectedOverviewSeason, (s) => {
+        selectedOverviewSeason = s;
+        renderOverview();
+      });
+
+      const list = filterBySeason(sessions, selectedOverviewSeason);
+      const totalRuns = list.reduce((a, b) => a + b.runs, 0);
+      const uniqueDays = new Set(list.map(s => s.date)).size;
+      const totalRegDays = list.length;
+      const avgPerReg = totalRegDays ? totalRuns / totalRegDays : 0;
+      const bestSession = list.reduce((best, s) => (!best || s.runs > best.runs) ? s : best, null);
+
+      document.getElementById("overview-kpis").innerHTML = `
+        <div class="card">
+          <div class="kpi-label">Turer samlet</div>
+          <div class="kpi-value">${fmtNum(totalRuns)}</div>
+          <div class="kpi-sub">${fmtNum(totalRegDays)} registreringer</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Dager i bakken</div>
+          <div class="kpi-value">${fmtNum(uniqueDays)}</div>
+          <div class="kpi-sub">Unike skidatoer</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Snitt per skidag</div>
+          <div class="kpi-value">${fmtNum(avgPerReg, 1)}</div>
+          <div class="kpi-sub">Turer per person/dag</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Dagsrekord</div>
+          <div class="kpi-value">${bestSession ? bestSession.runs : "—"}</div>
+          <div class="kpi-sub">${bestSession ? `${bestSession.person} · ${formatShortDate(bestSession.date)}.${bestSession.date.slice(2,4)}` : "Ingen data"}</div>
+        </div>
+      `;
+
+      const riderStats = RIDERS.map(person => {
+        const pList = list.filter(s => s.person === person);
+        const runs = pList.reduce((a, b) => a + b.runs, 0);
+        const days = pList.length;
+        const avg = days ? runs / days : 0;
+        const best = pList.reduce((m, s) => Math.max(m, s.runs), 0);
+        const seasonsScope = selectedOverviewSeason === "all" ? getAllSeasons() : [selectedOverviewSeason];
+        let paidSum = 0;
+        seasonsScope.forEach(sn => { paidSum += Number(seasonPasses[sn]?.[person] || 0); });
+        const krPerRun = (paidSum > 0 && runs > 0) ? paidSum / runs : null;
+        return { person, runs, days, avg, best, paidSum, krPerRun };
+      }).sort((a, b) => b.runs - a.runs);
+
+      const maxRuns = Math.max(1, ...riderStats.map(r => r.runs));
+      document.getElementById("leaderboard-subtitle").textContent =
+        selectedOverviewSeason === "all" ? "Alle sesonger" : `Sesong ${selectedOverviewSeason}`;
+
+      document.getElementById("leaderboard-list").innerHTML = riderStats.map((r, idx) => `
+        <div class="leader-row">
+          <div class="leader-top">
+            <div class="leader-name">
+              <span class="leader-rank">${idx + 1}.</span>
+              <span class="rider-dot dot-${r.person}"></span>
+              <span>${r.person}</span>
+            </div>
+            <div class="leader-runs">${fmtNum(r.runs)} <span class="muted" style="font-size:12px; font-weight:400;">turer</span></div>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" style="width:${(r.runs / maxRuns) * 100}%; background:${RIDER_COLORS[r.person]};"></div>
+          </div>
+          <div class="leader-meta">
+            <span>${r.days} dager</span>
+            <span>Snitt ${fmtNum(r.avg, 1)}/dag</span>
+            <span>Beste ${r.best}</span>
+            ${r.krPerRun !== null ? `<span>${fmtNum(r.krPerRun, 1)} kr/tur</span>` : ""}
+          </div>
+        </div>
+      `).join("");
+
+      renderOverviewChart(list);
+    }
+
+    function renderOverviewChart(list) {
+      const ctx = document.getElementById("overview-chart");
+      if (overviewChart) overviewChart.destroy();
+
+      if (selectedOverviewSeason === "all") {
+        const seasons = getAllSeasons();
+        document.getElementById("overview-chart-title").textContent = "Turer per sesong";
+        document.getElementById("overview-chart-sub").textContent = "Sammenligning per kjører";
+
+        const datasets = RIDERS.map(person => ({
+          label: person,
+          data: seasons.map(sn => sessions
+            .filter(s => (s.season || getSeasonFromDate(s.date)) === sn && s.person === person)
+            .reduce((a, b) => a + b.runs, 0)),
+          backgroundColor: RIDER_COLORS[person],
+          borderRadius: 4,
+          barPercentage: 0.78,
+          categoryPercentage: 0.72
+        }));
+
+        overviewChart = new Chart(ctx, {
+          type: "bar",
+          data: { labels: seasons, datasets },
+          options: chartOptions()
+        });
+      } else {
+        document.getElementById("overview-chart-title").textContent = `Utvikling i ${selectedOverviewSeason}`;
+        document.getElementById("overview-chart-sub").textContent = "Kumulativt antall turer gjennom sesongen";
+
+        const dates = Array.from(new Set(list.map(s => s.date))).sort();
+        const datasets = RIDERS.map(person => {
+          let running = 0;
+          const data = dates.map(d => {
+            const match = list.find(s => s.date === d && s.person === person);
+            if (match) running += match.runs;
+            return running;
+          });
+          return {
+            label: person,
+            data,
+            borderColor: RIDER_COLORS[person],
+            backgroundColor: RIDER_COLORS[person],
+            tension: 0.25,
+            pointRadius: dates.length > 22 ? 2 : 3.5,
+            borderWidth: 2
+          };
+        });
+
+        overviewChart = new Chart(ctx, {
+          type: "line",
+          data: { labels: dates.map(formatShortDate), datasets },
+          options: chartOptions()
+        });
+      }
+    }
+
+    function chartOptions() {
+      return {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
+        plugins: {
+          legend: {
+            position: "top",
+            align: "end",
+            labels: { color: "#94a3b8", boxWidth: 10, boxHeight: 10, usePointStyle: true, pointStyle: "circle", font: { size: 12 } }
+          },
+          tooltip: {
+            backgroundColor: "#131720",
+            borderColor: "#323d54",
+            borderWidth: 1,
+            titleColor: "#eef2f7",
+            bodyColor: "#cbd5e1",
+            padding: 10
+          }
+        },
+        scales: {
+          x: {
+            grid: { display: false },
+            ticks: { color: "#8b96a9", font: { size: 11 } }
+          },
+          y: {
+            beginAtZero: true,
+            grid: { color: "rgba(148,163,184,0.08)" },
+            ticks: { color: "#8b96a9", font: { size: 11 } }
+          }
+        }
+      };
+    }
+
+    // === TAB 2: STATISTIKK ===
+    function longestStreak(datesList) {
+      if (!datesList.length) return { len: 0, range: "" };
+      const sorted = Array.from(new Set(datesList)).sort();
+      let bestLen = 1, bestStart = sorted[0], bestEnd = sorted[0];
+      let curLen = 1, curStart = sorted[0];
+      for (let i = 1; i < sorted.length; i++) {
+        const prev = new Date(sorted[i - 1] + "T00:00:00Z");
+        const curr = new Date(sorted[i] + "T00:00:00Z");
+        if (Math.round((curr - prev) / 86400000) === 1) {
+          curLen++;
+          if (curLen > bestLen) {
+            bestLen = curLen;
+            bestStart = curStart;
+            bestEnd = sorted[i];
+          }
+        } else {
+          curLen = 1;
+          curStart = sorted[i];
+        }
+      }
+      return { len: bestLen, range: `${formatShortDate(bestStart)}–${formatShortDate(bestEnd)}.${bestEnd.slice(2,4)}` };
+    }
+
+    function renderStats() {
+      renderSeasonPills("stats-season-pills", selectedStatsSeason, (s) => {
+        selectedStatsSeason = s;
+        renderStats();
+      });
+
+      const list = filterBySeason(sessions, selectedStatsSeason);
+      document.getElementById("records-sub").textContent = selectedStatsSeason === "all" ? "Alle år" : selectedStatsSeason;
+
+      const bestSingle = list.reduce((b, s) => (!b || s.runs > b.runs) ? s : b, null);
+
+      const byDate = {};
+      list.forEach(s => { byDate[s.date] = (byDate[s.date] || 0) + s.runs; });
+      const bestFamDate = Object.entries(byDate).sort((a, b) => b[1] - a[1])[0];
+
+      const bySeasonRider = {};
+      list.forEach(s => {
+        const k = `${s.season || getSeasonFromDate(s.date)}|${s.person}`;
+        bySeasonRider[k] = (bySeasonRider[k] || 0) + s.runs;
+      });
+      const bestSR = Object.entries(bySeasonRider).sort((a, b) => b[1] - a[1])[0];
+
+      const bestAvg = RIDERS.map(p => {
+        const pl = list.filter(s => s.person === p);
+        return { p, days: pl.length, avg: pl.length ? pl.reduce((a, b) => a + b.runs, 0) / pl.length : 0 };
+      }).filter(x => x.days >= 3).sort((a, b) => b.avg - a.avg)[0];
+
+      const bestStreak = RIDERS.map(p => {
+        const st = longestStreak(list.filter(s => s.person === p).map(s => s.date));
+        return { p, ...st };
+      }).sort((a, b) => b.len - a.len)[0];
+
+      const recRows = [
+        { label: "Flest turer på én dag", val: bestSingle ? `${bestSingle.runs} turer` : "—", meta: bestSingle ? `${bestSingle.person} · ${formatDateNo(bestSingle.date)}` : "" },
+        { label: "Beste dag samlet (familien)", val: bestFamDate ? `${bestFamDate[1]} turer` : "—", meta: bestFamDate ? formatDateNo(bestFamDate[0]) : "" },
+        { label: "Beste sesong (enkeltperson)", val: bestSR ? `${bestSR[1]} turer` : "—", meta: bestSR ? `${bestSR[0].split("|")[1]} · ${bestSR[0].split("|")[0]}` : "" },
+        { label: "Høyest snitt per skidag", val: bestAvg ? `${fmtNum(bestAvg.avg, 1)} turer` : "—", meta: bestAvg ? `${bestAvg.p} (${bestAvg.days} dager)` : "" },
+        { label: "Lengste streak på rad", val: bestStreak && bestStreak.len ? `${bestStreak.len} dager` : "—", meta: bestStreak && bestStreak.len ? `${bestStreak.p} · ${bestStreak.range}` : "" }
+      ];
+
+      document.getElementById("records-list").innerHTML = recRows.map(r => `
+        <div style="display:flex; justify-content:space-between; align-items:baseline; gap:10px; padding:9px 0; border-bottom:1px solid var(--border);">
+          <div>
+            <div style="font-size:13px; font-weight:500;">${r.label}</div>
+            <div class="muted" style="font-size:11px;">${r.meta}</div>
+          </div>
+          <div style="font-size:15px; font-weight:650; font-variant-numeric:tabular-nums;">${r.val}</div>
+        </div>
+      `).join("");
+
+      const gpsList = list.filter(s => s.verticalM != null || s.topSpeedKmh != null || s.distanceKm != null);
+      document.getElementById("slopes-records-sub").textContent = `${gpsList.length} økter med GPS-data`;
+
+      if (gpsList.length === 0) {
+        document.getElementById("slopes-records-list").innerHTML = `
+          <div class="muted" style="padding:18px 0; font-size:13px;">
+            Ingen GPS-data i dette utvalget ennå. Importer .slopes-filer under <strong>Registrer</strong> for å få toppfart, høydemeter og distanse.
+          </div>
+        `;
+      } else {
+        const maxSpeed = gpsList.filter(s => s.topSpeedKmh != null).sort((a, b) => b.topSpeedKmh - a.topSpeedKmh)[0];
+        const maxVert = gpsList.filter(s => s.verticalM != null).sort((a, b) => b.verticalM - a.verticalM)[0];
+        const maxDist = gpsList.filter(s => s.distanceKm != null).sort((a, b) => b.distanceKm - a.distanceKm)[0];
+        const totalVert = gpsList.reduce((a, b) => a + (Number(b.verticalM) || 0), 0);
+        const totalDist = gpsList.reduce((a, b) => a + (Number(b.distanceKm) || 0), 0);
+        const everests = totalVert / 8849;
+
+        const gRows = [
+          { label: "Toppfart", val: maxSpeed ? `${fmtNum(maxSpeed.topSpeedKmh, 1)} km/t` : "—", meta: maxSpeed ? `${maxSpeed.person} · ${formatDateNo(maxSpeed.date)}` : "" },
+          { label: "Flest høydemeter på én dag", val: maxVert ? `${fmtNum(maxVert.verticalM)} m` : "—", meta: maxVert ? `${maxVert.person} · ${formatDateNo(maxVert.date)}` : "" },
+          { label: "Lengst distanse på én dag", val: maxDist ? `${fmtNum(maxDist.distanceKm, 1)} km` : "—", meta: maxDist ? `${maxDist.person} · ${formatDateNo(maxDist.date)}` : "" },
+          { label: "Totalt høydemeter", val: `${fmtNum(totalVert)} m`, meta: `${fmtNum(everests, 1)} × Mount Everest` },
+          { label: "Total GPS-distanse", val: `${fmtNum(totalDist, 1)} km`, meta: `${gpsList.length} GPS-økter` }
+        ];
+        document.getElementById("slopes-records-list").innerHTML = gRows.map(r => `
+          <div style="display:flex; justify-content:space-between; align-items:baseline; gap:10px; padding:9px 0; border-bottom:1px solid var(--border);">
+            <div>
+              <div style="font-size:13px; font-weight:500;">${r.label}</div>
+              <div class="muted" style="font-size:11px;">${r.meta}</div>
+            </div>
+            <div style="font-size:15px; font-weight:650; font-variant-numeric:tabular-nums;">${r.val}</div>
+          </div>
+        `).join("");
+      }
+
+      const selA = document.getElementById("duel-a");
+      const selB = document.getElementById("duel-b");
+      if (!selA.options.length) {
+        RIDERS.forEach(r => {
+          selA.add(new Option(r, r));
+          selB.add(new Option(r, r));
+        });
+        selA.value = "Casper";
+        selB.value = "Christian";
+        selA.addEventListener("change", renderDuel);
+        selB.addEventListener("change", renderDuel);
+      }
+      renderDuel();
+      renderAchievements();
+    }
+
+    function renderDuel() {
+      const a = document.getElementById("duel-a").value;
+      const b = document.getElementById("duel-b").value;
+      const body = document.getElementById("duel-body");
+      if (a === b) {
+        body.innerHTML = `<div class="muted" style="padding:12px 0;">Velg to ulike kjørere for å sammenligne.</div>`;
+        return;
+      }
+      const list = filterBySeason(sessions, selectedStatsSeason);
+      const listA = list.filter(s => s.person === a);
+      const listB = list.filter(s => s.person === b);
+
+      const runsA = listA.reduce((x, y) => x + y.runs, 0);
+      const runsB = listB.reduce((x, y) => x + y.runs, 0);
+      const avgA = listA.length ? runsA / listA.length : 0;
+      const avgB = listB.length ? runsB / listB.length : 0;
+      const bestA = listA.reduce((m, s) => Math.max(m, s.runs), 0);
+      const bestB = listB.reduce((m, s) => Math.max(m, s.runs), 0);
+
+      const mapB = Object.fromEntries(listB.map(s => [s.date, s.runs]));
+      let winsA = 0, winsB = 0, draws = 0;
+      listA.forEach(s => {
+        if (mapB[s.date] !== undefined) {
+          if (s.runs > mapB[s.date]) winsA++;
+          else if (s.runs < mapB[s.date]) winsB++;
+          else draws++;
+        }
+      });
+
+      const rows = [
+        { label: "Turer totalt", va: fmtNum(runsA), vb: fmtNum(runsB), ca: runsA, cb: runsB },
+        { label: "Skidager", va: fmtNum(listA.length), vb: fmtNum(listB.length), ca: listA.length, cb: listB.length },
+        { label: "Snitt per dag", va: fmtNum(avgA, 1), vb: fmtNum(avgB, 1), ca: avgA, cb: avgB },
+        { label: "Dagsrekord", va: fmtNum(bestA), vb: fmtNum(bestB), ca: bestA, cb: bestB },
+        { label: `Felles skidager (${winsA + winsB + draws} d, ${draws} uavgjort)`, va: `${winsA} seiere`, vb: `${winsB} seiere`, ca: winsA, cb: winsB }
+      ];
+
+      body.innerHTML = `
+        <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-weight:600;">
+          <span style="display:flex; align-items:center; gap:7px;"><span class="rider-dot dot-${a}"></span>${a}</span>
+          <span style="display:flex; align-items:center; gap:7px;">${b}<span class="rider-dot dot-${b}"></span></span>
+        </div>
+        ${rows.map(r => `
+          <div class="duel-row">
+            <div class="duel-val ${r.ca >= r.cb ? "duel-win" : "duel-lose"}">${r.va}</div>
+            <div class="duel-label">${r.label}</div>
+            <div class="duel-val right ${r.cb >= r.ca ? "duel-win" : "duel-lose"}">${r.vb}</div>
+          </div>
+        `).join("")}
+      `;
+    }
+
+    function renderAchievements() {
+      const byRider = Object.fromEntries(RIDERS.map(r => [r, sessions.filter(s => s.person === r)]));
+      const defs = [
+        { title: "500-klubben", desc: "Passert 500 turer totalt", test: (l) => l.reduce((a, b) => a + b.runs, 0) >= 500 },
+        { title: "1 000-klubben", desc: "Passert 1 000 turer totalt", test: (l) => l.reduce((a, b) => a + b.runs, 0) >= 1000 },
+        { title: "20+ på én dag", desc: "Minst 20 turer i én skidag", test: (l) => l.some(s => s.runs >= 20) },
+        { title: "25+ maraton", desc: "Minst 25 turer på én dag", test: (l) => l.some(s => s.runs >= 25) },
+        { title: "300-sesong", desc: "300 turer eller mer i én sesong", test: (l) => {
+          const m = {};
+          l.forEach(s => { const sn = s.season || getSeasonFromDate(s.date); m[sn] = (m[sn] || 0) + s.runs; });
+          return Object.values(m).some(v => v >= 300);
+        }},
+        { title: "100 skidager", desc: "Minst 100 skidager totalt", test: (l) => l.length >= 100 },
+        { title: "5 dager på rad", desc: "Kjørt minst 5 dager i strekk", test: (l) => longestStreak(l.map(s => s.date)).len >= 5 },
+        { title: "80 km/t-klubben", desc: "Registrert 80+ km/t via Slopes", test: (l) => l.some(s => (s.topSpeedKmh || 0) >= 80) }
+      ];
+
+      document.getElementById("achievements-grid").innerHTML = defs.map(d => {
+        const holders = RIDERS.filter(r => d.test(byRider[r]));
+        return `
+          <div class="ach-item">
+            <div class="ach-title">${d.title}</div>
+            <div class="ach-desc">${d.desc}</div>
+            <div class="ach-holders">
+              ${holders.length
+                ? holders.map(h => `<span class="badge" style="color:var(--text);"><span class="rider-dot dot-${h}" style="margin-right:5px;"></span>${h}</span>`).join("")
+                : `<span class="muted" style="font-size:11px;">Ingen ennå</span>`
+              }
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // === TAB 3: ØKONOMI ===
+    function hasUnitPrices(sn) {
+      const u = unitPrices[sn];
+      return u && u.vOrd != null && u.vHoy != null && u.uOrd != null && u.uHoy != null && u.vEnk != null && u.uEnk != null;
+    }
+
+    function computeEconForSeason(sn) {
+      const u = unitPrices[sn] || {};
+      const hasUp = hasUnitPrices(sn);
+      const sList = sessions.filter(s => (s.season || getSeasonFromDate(s.date)) === sn);
+
+      const perPerson = {};
+      let totPaid = 0, totFull = 0, totDisc = 0, totDay = 0, totSingle = 0, totHi = 0, totOrd = 0, totRuns = 0;
+
+      RIDERS.forEach(p => {
+        const pList = sList.filter(s => s.person === p);
+        const isAdult = p === "Espen";
+        const paid = Number(seasonPasses[sn]?.[p] || 0);
+        const full = paid > 0 ? Math.round(paid / 0.9) : 0;
+        const disc = full - paid;
+        let hiDays = 0, ordDays = 0, runs = 0;
+        pList.forEach(s => {
+          runs += s.runs;
+          if (checkHighSeason(s.date).high) hiDays++;
+          else ordDays++;
+        });
+
+        let dayVal = null, singleVal = null;
+        if (hasUp) {
+          if (paid === 0) {
+            dayVal = 0;
+            singleVal = 0;
+          } else {
+            dayVal = hiDays * (isAdult ? u.vHoy : u.uHoy) + ordDays * (isAdult ? u.vOrd : u.uOrd);
+            singleVal = runs * (isAdult ? u.vEnk : u.uEnk);
+          }
+        }
+
+        perPerson[p] = {
+          days: pList.length, hiDays, ordDays, runs, paid, full, disc,
+          dayVal, singleVal,
+          saveDay: dayVal !== null ? dayVal - paid : null,
+          saveSingle: singleVal !== null ? singleVal - paid : null,
+          krPerRun: (paid > 0 && runs > 0) ? paid / runs : (paid === 0 && runs > 0 ? 0 : null),
+          krPerDay: (paid > 0 && pList.length > 0) ? paid / pList.length : (paid === 0 && pList.length > 0 ? 0 : null)
+        };
+
+        totPaid += paid; totFull += full; totDisc += disc;
+        totHi += hiDays; totOrd += ordDays; totRuns += runs;
+        if (hasUp) { totDay += dayVal; totSingle += singleVal; }
+      });
+
+      return {
+        season: sn,
+        hasUp,
+        perPerson,
+        paid: totPaid,
+        full: totFull,
+        disc: totDisc,
+        hiDays: totHi,
+        ordDays: totOrd,
+        days: totHi + totOrd,
+        runs: totRuns,
+        dayVal: hasUp ? totDay : null,
+        singleVal: hasUp ? totSingle : null,
+        saveDay: hasUp ? totDay - totPaid : null,
+        saveSingle: hasUp ? totSingle - totPaid : null
+      };
+    }
+
+    function renderEconomy() {
+      renderSeasonPills("econ-season-pills", selectedEconSeason, (s) => {
+        selectedEconSeason = s;
+        renderEconomy();
+      });
+
+      const allSeasons = getAllSeasons();
+      const econBySeason = allSeasons.map(computeEconForSeason);
+      const scope = selectedEconSeason === "all"
+        ? econBySeason
+        : econBySeason.filter(e => e.season === selectedEconSeason);
+
+      const sumPaid = scope.reduce((a, e) => a + e.paid, 0);
+      const sumDisc = scope.reduce((a, e) => a + e.disc, 0);
+
+      const pricedScope = scope.filter(e => e.hasUp);
+      const hasAnyPriced = pricedScope.length > 0;
+      const sumSaveDay = hasAnyPriced ? pricedScope.reduce((a, e) => a + e.saveDay, 0) : null;
+      const sumSaveSingle = hasAnyPriced ? pricedScope.reduce((a, e) => a + e.saveSingle, 0) : null;
+      const pricedLabel = selectedEconSeason === "all"
+        ? `For ${pricedScope.length} av ${scope.length} sesonger med prisliste`
+        : (hasAnyPriced ? "Offisielle priser (høy/ord)" : "Mangler prisliste i Innstillinger");
+
+      document.getElementById("econ-kpis").innerHTML = `
+        <div class="card">
+          <div class="kpi-label">Betalt sesongkort</div>
+          <div class="kpi-value">${fmtKr(sumPaid)}</div>
+          <div class="kpi-sub">${selectedEconSeason === "all" ? "Alle 6 sesonger" : selectedEconSeason}</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Spart mot dagskort</div>
+          <div class="kpi-value ${sumSaveDay != null ? (sumSaveDay >= 0 ? "pos" : "neg") : ""}">${sumSaveDay != null ? fmtKr(sumSaveDay) : "—"}</div>
+          <div class="kpi-sub">${pricedLabel}</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Spart mot enkelttur</div>
+          <div class="kpi-value ${sumSaveSingle != null ? (sumSaveSingle >= 0 ? "pos" : "neg") : ""}">${sumSaveSingle != null ? fmtKr(sumSaveSingle) : "—"}</div>
+          <div class="kpi-sub">${pricedLabel}</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Spart på 10 % tilbud</div>
+          <div class="kpi-value pos">${fmtKr(sumDisc)}</div>
+          <div class="kpi-sub">Tidligkjøp-rabatt</div>
+        </div>
+      `;
+
+      const curEcon = econBySeason.find(e => e.season === "2026/2027");
+      const beCard = document.getElementById("breakeven-card");
+      if (curEcon && curEcon.hasUp && (selectedEconSeason === "all" || selectedEconSeason === "2026/2027")) {
+        beCard.style.display = "block";
+        const u = unitPrices["2026/2027"];
+        document.getElementById("breakeven-list").innerHTML = RIDERS.map(p => {
+          const d = curEcon.perPerson[p];
+          const pct = d.paid > 0 ? Math.min(100, (d.dayVal / d.paid) * 100) : 100;
+          const remaining = Math.max(0, d.paid - d.dayVal);
+          const hiRate = p === "Espen" ? u.vHoy : u.uHoy;
+          const daysLeft = remaining > 0 ? Math.ceil(remaining / hiRate) : 0;
+          return `
+            <div class="leader-row">
+              <div class="leader-top">
+                <div class="leader-name"><span class="rider-dot dot-${p}"></span>${p}</div>
+                <div style="font-size:13px; font-variant-numeric:tabular-nums;">
+                  <strong>${fmtKr(d.dayVal)}</strong> <span class="muted">/ ${fmtKr(d.paid)}</span>
+                </div>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" style="width:${pct}%; background:${pct >= 100 ? "var(--ok)" : RIDER_COLORS[p]};"></div>
+              </div>
+              <div class="leader-meta">
+                <span>${d.days} dager kjørt (${d.hiDays} høy / ${d.ordDays} ord)</span>
+                <span>${remaining === 0 ? "Tjent inn" : `Gjenstår ${fmtKr(remaining)} (ca. ${daysLeft} høysesongdager)`}</span>
+              </div>
+            </div>
+          `;
+        }).join("");
+      } else {
+        beCard.style.display = "none";
+      }
+
+      const ctx = document.getElementById("econ-chart");
+      if (econChart) econChart.destroy();
+      const chartSeasons = econBySeason.filter(e => e.hasUp);
+      econChart = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: chartSeasons.map(e => e.season),
+          datasets: [
+            { label: "Betalt sesongkort", data: chartSeasons.map(e => e.paid), backgroundColor: "#64748b", borderRadius: 4 },
+            { label: "Dagskortverdi", data: chartSeasons.map(e => e.dayVal), backgroundColor: "#38bdf8", borderRadius: 4 },
+            { label: "Enkeltturverdi", data: chartSeasons.map(e => e.singleVal), backgroundColor: "#34d399", borderRadius: 4 }
+          ]
+        },
+        options: chartOptions()
+      });
+
+      document.getElementById("econ-season-table").innerHTML = `
+        <thead>
+          <tr>
+            <th>Sesong</th>
+            <th class="num">Dager (H/O)</th>
+            <th class="num">Turer</th>
+            <th class="num">Betalt</th>
+            <th class="num">Dagskort</th>
+            <th class="num">Spart dag</th>
+            <th class="num">Enkelttur</th>
+            <th class="num">Spart tur</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${scope.map(e => `
+            <tr>
+              <td><strong>${e.season}</strong></td>
+              <td class="num">${e.days} <span class="muted">(${e.hiDays}/${e.ordDays})</span></td>
+              <td class="num">${fmtNum(e.runs)}</td>
+              <td class="num">${fmtKr(e.paid)}</td>
+              <td class="num">${e.dayVal != null ? fmtKr(e.dayVal) : "—"}</td>
+              <td class="num ${e.saveDay != null ? (e.saveDay >= 0 ? "pos" : "neg") : "muted"}">${e.saveDay != null ? fmtKr(e.saveDay) : "—"}</td>
+              <td class="num">${e.singleVal != null ? fmtKr(e.singleVal) : "—"}</td>
+              <td class="num ${e.saveSingle != null ? (e.saveSingle >= 0 ? "pos" : "neg") : "muted"}">${e.saveSingle != null ? fmtKr(e.saveSingle) : "—"}</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      `;
+
+      document.getElementById("econ-person-sub").textContent = selectedEconSeason === "all"
+        ? "Totalt betalt for alle år · dagskort/enkelttur kun for sesonger med prisliste"
+        : `Sesong ${selectedEconSeason}`;
+
+      document.getElementById("econ-person-table").innerHTML = `
+        <thead>
+          <tr>
+            <th>Kjører</th>
+            <th class="num">Dager</th>
+            <th class="num">Turer</th>
+            <th class="num">Betalt</th>
+            <th class="num">Kr / tur</th>
+            <th class="num">Kr / dag</th>
+            <th class="num">Spart dagskort</th>
+            <th class="num">Spart enkelttur</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${RIDERS.map(p => {
+            const days = scope.reduce((a, e) => a + e.perPerson[p].days, 0);
+            const runs = scope.reduce((a, e) => a + e.perPerson[p].runs, 0);
+            const paid = scope.reduce((a, e) => a + e.perPerson[p].paid, 0);
+            const krRun = runs > 0 ? paid / runs : null;
+            const krDay = days > 0 ? paid / days : null;
+            const sDay = hasAnyPriced ? pricedScope.reduce((a, e) => a + e.perPerson[p].saveDay, 0) : null;
+            const sSingle = hasAnyPriced ? pricedScope.reduce((a, e) => a + e.perPerson[p].saveSingle, 0) : null;
+            return `
+              <tr>
+                <td><span class="rider-dot dot-${p}" style="margin-right:7px;"></span><strong>${p}</strong></td>
+                <td class="num">${days}</td>
+                <td class="num">${fmtNum(runs)}</td>
+                <td class="num">${fmtKr(paid)}</td>
+                <td class="num">${krRun != null ? `${fmtNum(krRun, 1)} kr` : "—"}</td>
+                <td class="num">${krDay != null ? fmtKr(krDay) : "—"}</td>
+                <td class="num ${sDay != null ? (sDay >= 0 ? "pos" : "neg") : "muted"}">${sDay != null ? fmtKr(sDay) : "—"}</td>
+                <td class="num ${sSingle != null ? (sSingle >= 0 ? "pos" : "neg") : "muted"}">${sSingle != null ? fmtKr(sSingle) : "—"}</td>
+              </tr>
+            `;
+          }).join("")}
+        </tbody>
+      `;
+    }
+
+    // === TAB 4: LOGG ===
+    function renderLog() {
+      const sSel = document.getElementById("log-filter-season");
+      const prevVal = sSel.value || "all";
+      const seasons = getAllSeasons().slice().reverse();
+      sSel.innerHTML = `<option value="all">Alle sesonger</option>` + seasons.map(s => `<option value="${s}">${s}</option>`).join("");
+      sSel.value = seasons.includes(prevVal) || prevVal === "all" ? prevVal : "all";
+
+      const fSeason = sSel.value;
+      const fPerson = document.getElementById("log-filter-person").value;
+      const fSource = document.getElementById("log-filter-source").value;
+
+      const filtered = sessions
+        .filter(s => fSeason === "all" || (s.season || getSeasonFromDate(s.date)) === fSeason)
+        .filter(s => fPerson === "all" || s.person === fPerson)
+        .filter(s => fSource === "all" || (s.source || "bok") === fSource)
+        .sort((a, b) => b.date.localeCompare(a.date) || RIDERS.indexOf(a.person) - RIDERS.indexOf(b.person));
+
+      document.getElementById("log-count").textContent = `${filtered.length} økter · ${fmtNum(filtered.reduce((a, b) => a + b.runs, 0))} turer`;
+
+      const srcLabel = { "bok": "Bok", "bok+slopes": "Bok + Slopes", "slopes": "Slopes", "manuell": "Manuell" };
+      const srcClass = { "bok": "badge-bok", "bok+slopes": "badge-both", "slopes": "badge-slopes", "manuell": "badge-bok" };
+
+      document.getElementById("log-table").innerHTML = `
+        <thead>
+          <tr>
+            <th>Dato</th>
+            <th>Kjører</th>
+            <th class="num">Turer</th>
+            <th>GPS (Slopes)</th>
+            <th>Kilde</th>
+            <th class="num"></th>
+          </tr>
+        </thead>
+        <tbody>
+          ${filtered.length ? filtered.map(s => {
+            const hi = checkHighSeason(s.date);
+            const gpsParts = [];
+            if (s.verticalM != null) gpsParts.push(`${fmtNum(s.verticalM)} m`);
+            if (s.topSpeedKmh != null) gpsParts.push(`${fmtNum(s.topSpeedKmh, 1)} km/t`);
+            if (s.distanceKm != null) gpsParts.push(`${fmtNum(s.distanceKm, 1)} km`);
+            return `
+              <tr>
+                <td>
+                  <div>${formatDateNo(s.date)}</div>
+                  <div style="margin-top:2px; display:flex; gap:5px; align-items:center;">
+                    <span class="badge ${hi.high ? "badge-hi" : "badge-ord"}">${hi.high ? hi.reason : "Ordinær"}</span>
+                    ${s.note ? `<span class="muted" style="font-size:11px;">${escapeHtml(s.note)}</span>` : ""}
+                  </div>
+                </td>
+                <td><span class="rider-dot dot-${s.person}" style="margin-right:7px;"></span>${s.person}</td>
+                <td class="num">
+                  <strong>${s.runs}</strong>
+                  ${s.manualExtraRuns > 0 ? `<div class="muted" style="font-size:10px;">+${s.manualExtraRuns} man.</div>` : ""}
+                </td>
+                <td class="muted" style="font-size:12px;">${gpsParts.length ? gpsParts.join(" · ") : "—"}</td>
+                <td><span class="badge ${srcClass[s.source || "bok"]}">${srcLabel[s.source || "bok"] || s.source}</span></td>
+                <td class="num">
+                  <button class="btn btn-sm edit-open-btn" data-id="${s.id}">Rediger</button>
+                </td>
+              </tr>
+            `;
+          }).join("") : `<tr><td colspan="6" class="muted" style="text-align:center; padding:24px;">Ingen økter matcher filteret.</td></tr>`}
+        </tbody>
+      `;
+
+      document.querySelectorAll(".edit-open-btn").forEach(btn => {
+        btn.addEventListener("click", () => openEditModal(btn.dataset.id));
+      });
+    }
+
+    ["log-filter-season", "log-filter-person", "log-filter-source"].forEach(id => {
+      document.getElementById(id).addEventListener("change", renderLog);
+    });
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    // === EDIT MODAL ===
+    const editModal = document.getElementById("edit-modal");
+    function openEditModal(id) {
+      const s = sessions.find(x => x.id === id);
+      if (!s) return;
+      document.getElementById("edit-id").value = s.id;
+      document.getElementById("edit-modal-title").textContent = `${s.person} · ${formatDateNo(s.date)}`;
+      document.getElementById("edit-runs").value = s.runs;
+      document.getElementById("edit-extra").value = s.manualExtraRuns || 0;
+      document.getElementById("edit-vert").value = s.verticalM ?? "";
+      document.getElementById("edit-speed").value = s.topSpeedKmh ?? "";
+      document.getElementById("edit-dist").value = s.distanceKm ?? "";
+      document.getElementById("edit-note").value = s.note || "";
+      editModal.classList.add("open");
+    }
+
+    function closeEditModal() { editModal.classList.remove("open"); }
+    document.getElementById("edit-close-btn").addEventListener("click", closeEditModal);
+    document.getElementById("edit-cancel-btn").addEventListener("click", closeEditModal);
+    editModal.addEventListener("click", (e) => { if (e.target === editModal) closeEditModal(); });
+
+    document.getElementById("edit-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = document.getElementById("edit-id").value;
+      const existing = sessions.find(x => x.id === id);
+      if (!existing) return;
+      const vert = document.getElementById("edit-vert").value;
+      const spd = document.getElementById("edit-speed").value;
+      const dist = document.getElementById("edit-dist").value;
+      await saveSessionDoc({
+        ...existing,
+        runs: Number(document.getElementById("edit-runs").value),
+        manualExtraRuns: Number(document.getElementById("edit-extra").value || 0),
+        verticalM: vert !== "" ? Number(vert) : null,
+        topSpeedKmh: spd !== "" ? Number(spd) : null,
+        distanceKm: dist !== "" ? Number(dist) : null,
+        note: document.getElementById("edit-note").value.trim()
+      });
+      closeEditModal();
+      showToast("Økt oppdatert");
+    });
+
+    document.getElementById("edit-delete-btn").addEventListener("click", () => {
+      const id = document.getElementById("edit-id").value;
+      const existing = sessions.find(x => x.id === id);
+      if (!existing) return;
+      askConfirm("Slett økt", `Vil du slette ${existing.person} (${existing.runs} turer) den ${formatDateNo(existing.date)}?`, async () => {
+        await deleteSessionDoc(id);
+        closeEditModal();
+        showToast("Økt slettet");
+      });
+    });
+
+    // === TAB 5: REGISTRER ===
+    document.querySelectorAll("[data-regmode]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const mode = btn.dataset.regmode;
+        document.querySelectorAll("[data-regmode]").forEach(b => b.classList.toggle("active", b.dataset.regmode === mode));
+        document.getElementById("reg-quick").style.display = mode === "quick" ? "block" : "none";
+        document.getElementById("reg-slopes").style.display = mode === "slopes" ? "block" : "none";
+      });
+    });
+
+    const regDateEl = document.getElementById("reg-date");
+    regDateEl.value = new Date().toISOString().slice(0, 10);
+
+    document.getElementById("quick-riders-list").innerHTML = RIDERS.map(r => `
+      <div class="rider-entry-card">
+        <div style="display:flex; align-items:center; gap:9px;">
+          <span class="rider-dot dot-${r}"></span>
+          <div>
+            <div style="font-weight:600;">${r}</div>
+            <div class="muted" id="quick-existing-${r}" style="font-size:11px;"></div>
+          </div>
+        </div>
+        <div class="stepper">
+          <button type="button" class="step-btn" data-step="-1" data-rider="${r}">−</button>
+          <input type="number" min="0" max="150" value="0" class="step-input" id="quick-runs-${r}" />
+          <button type="button" class="step-btn" data-step="1" data-rider="${r}">+</button>
+        </div>
+      </div>
+    `).join("");
+
+    document.querySelectorAll(".step-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const inp = document.getElementById(`quick-runs-${btn.dataset.rider}`);
+        inp.value = Math.max(0, (Number(inp.value) || 0) + Number(btn.dataset.step));
+      });
+    });
+
+    function renderQuickFormState() {
+      const d = regDateEl.value;
+      const badge = document.getElementById("reg-date-badge");
+      if (d) {
+        const hi = checkHighSeason(d);
+        badge.className = "badge " + (hi.high ? "badge-hi" : "badge-ord");
+        badge.textContent = hi.high ? `Høysesong (${hi.reason})` : "Ordinær pris";
+      }
+      const existing = sessions.filter(s => s.date === d);
+      const hint = document.getElementById("reg-existing-hint");
+      if (existing.length) {
+        hint.textContent = `Det finnes allerede tall for ${formatDateNo(d)}. Lagring oppdaterer antall turer (eksisterende Slopes GPS-data beholdes).`;
+        hint.classList.add("show");
+      } else {
+        hint.classList.remove("show");
+      }
+      RIDERS.forEach(r => {
+        const m = existing.find(s => s.person === r);
+        document.getElementById(`quick-existing-${r}`).textContent = m ? `Registrert nå: ${m.runs} turer` : "Ikke registrert";
+        document.getElementById(`quick-runs-${r}`).value = m ? m.runs : 0;
+      });
+    }
+
+    regDateEl.addEventListener("change", renderQuickFormState);
+
+    document.getElementById("quick-reset-btn").addEventListener("click", () => {
+      RIDERS.forEach(r => { document.getElementById(`quick-runs-${r}`).value = 0; });
+      document.getElementById("reg-note").value = "";
+    });
+
+    document.getElementById("quick-save-btn").addEventListener("click", async () => {
+      const d = regDateEl.value;
+      if (!d) { showToast("Velg en dato"); return; }
+      const note = document.getElementById("reg-note").value.trim();
+      let savedCount = 0;
+
+      for (const r of RIDERS) {
+        const val = Number(document.getElementById(`quick-runs-${r}`).value || 0);
+        if (val > 0) {
+          const ex = sessions.find(s => s.date === d && s.person === r);
+          const hasGps = ex && (ex.verticalM != null || ex.topSpeedKmh != null || ex.distanceKm != null);
+          await saveSessionDoc({
+            date: d,
+            person: r,
+            runs: val,
+            bookRuns: ex?.bookRuns ?? val,
+            slopesRuns: ex?.slopesRuns ?? null,
+            manualExtraRuns: ex?.slopesRuns != null ? Math.max(0, val - ex.slopesRuns) : 0,
+            source: hasGps ? "bok+slopes" : "manuell",
+            verticalM: ex?.verticalM ?? null,
+            topSpeedKmh: ex?.topSpeedKmh ?? null,
+            distanceKm: ex?.distanceKm ?? null,
+            note: note || ex?.note || ""
+          });
+          savedCount++;
+        }
+      }
+      if (savedCount === 0) {
+        showToast("Sett minst 1 tur på én kjører først");
+        return;
+      }
+      showToast(`Lagret ${savedCount} registrering${savedCount > 1 ? "er" : ""} for ${formatShortDate(d)}`);
+      renderQuickFormState();
+    });
+
+    // === SLOPES IMPORTER ===
+    const dropzone = document.getElementById("slopes-dropzone");
+    const fileInput = document.getElementById("slopes-file-input");
+
+    dropzone.addEventListener("click", () => fileInput.click());
+    dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      handleSlopesFiles(e.dataTransfer.files);
+    });
+    fileInput.addEventListener("change", (e) => {
+      handleSlopesFiles(e.target.files);
+      fileInput.value = "";
+    });
+
+    async function handleSlopesFiles(fileList) {
+      if (!fileList || !fileList.length) return;
+      const person = document.getElementById("slopes-person").value;
+      let parsedCount = 0;
+
+      for (const file of fileList) {
+        try {
+          const zip = await JSZip.loadAsync(file);
+          const metaEntry = Object.values(zip.files).find(f => !f.dir && /metadata\.xml$/i.test(f.name));
+          if (!metaEntry) continue;
+          const xmlText = await metaEntry.async("text");
+          const parsed = parseSlopesXml(xmlText, file.name);
+          if (parsed) {
+            const exIdx = pendingSlopes.findIndex(p => p.date === parsed.date && p.person === person);
+            if (exIdx >= 0) {
+              const p = pendingSlopes[exIdx];
+              p.slopesRuns += parsed.slopesRuns;
+              p.verticalM = (p.verticalM || 0) + (parsed.verticalM || 0);
+              p.distanceKm = Number(((p.distanceKm || 0) + (parsed.distanceKm || 0)).toFixed(1));
+              p.topSpeedKmh = Math.max(p.topSpeedKmh || 0, parsed.topSpeedKmh || 0);
+            } else {
+              pendingSlopes.push({ ...parsed, person, extraRuns: 0 });
+            }
+            parsedCount++;
+          }
+        } catch (err) {
+          console.error("Failed reading slopes file:", file.name, err);
+        }
+      }
+
+      if (parsedCount === 0) {
+        showToast("Fant ingen gyldige Metadata.xml i valgte filer");
+        return;
+      }
+      pendingSlopes.sort((a, b) => a.date.localeCompare(b.date));
+      renderSlopesPreview();
+      showToast(`Leste ${parsedCount} Slopes-fil${parsedCount > 1 ? "er" : ""}`);
+    }
+
+    function parseSlopesXml(xmlText, fallbackName) {
+      const docXml = new DOMParser().parseFromString(xmlText, "application/xml");
+      const root = docXml.querySelector("Activity") || docXml.documentElement;
+      if (!root) return null;
+
+      const attrOrTag = (name) => {
+        const a = root.getAttribute(name);
+        if (a !== null && a !== "") return a;
+        const el = root.querySelector(name);
+        return el ? el.textContent.trim() : null;
+      };
+
+      const startRaw = attrOrTag("start") || attrOrTag("startDate");
+      let dateStr = null;
+      if (startRaw) {
+        const mIso = startRaw.match(/^(\d{4}-\d{2}-\d{2})/);
+        if (mIso && !startRaw.endsWith("Z")) {
+          dateStr = mIso[1];
+        } else {
+          const dt = new Date(startRaw);
+          if (!Number.isNaN(dt.getTime())) {
+            dateStr = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Oslo" }).format(dt);
+          }
+        }
+      }
+      if (!dateStr) {
+        const mFile = fallbackName.match(/(\d{4}-\d{2}-\d{2})/);
+        if (mFile) dateStr = mFile[1];
+      }
+      if (!dateStr) return null;
+
+      let runs = Number(attrOrTag("runCount") || attrOrTag("runs"));
+      if (!runs || Number.isNaN(runs)) {
+        const runActions = Array.from(docXml.querySelectorAll("Action")).filter(el =>
+          /run/i.test(el.getAttribute("type") || "")
+        );
+        runs = runActions.length || 0;
+      }
+
+      const vertRaw = Number(attrOrTag("vertical") || attrOrTag("verticalDescent"));
+      const verticalM = !Number.isNaN(vertRaw) && vertRaw > 0 ? Math.round(vertRaw) : null;
+
+      const distRaw = Number(attrOrTag("distance"));
+      const distanceKm = !Number.isNaN(distRaw) && distRaw > 0 ? Number((distRaw / 1000).toFixed(1)) : null;
+
+      const speedRaw = Number(attrOrTag("topSpeed") || attrOrTag("maxSpeed"));
+      let topSpeedKmh = null;
+      if (!Number.isNaN(speedRaw) && speedRaw > 0) {
+        topSpeedKmh = Number((speedRaw * 3.6).toFixed(1));
+      }
+
+      return { date: dateStr, slopesRuns: Math.max(0, Math.round(runs)), verticalM, distanceKm, topSpeedKmh };
+    }
+
+    function renderSlopesPreview() {
+      const wrap = document.getElementById("slopes-preview-wrap");
+      if (!pendingSlopes.length) {
+        wrap.style.display = "none";
+        return;
+      }
+      wrap.style.display = "block";
+      document.getElementById("slopes-preview-title").textContent = `Klar for import (${pendingSlopes.length} dager)`;
+
+      document.getElementById("slopes-preview-table").innerHTML = `
+        <thead>
+          <tr>
+            <th>Dato</th>
+            <th>Kjører</th>
+            <th class="num">Slopes-turer</th>
+            <th class="num">+ Glemte</th>
+            <th class="num">Slutt-turer</th>
+            <th class="num">GPS-data</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${pendingSlopes.map((item, idx) => {
+            const existing = sessions.find(s => s.date === item.date && s.person === item.person);
+            const hasBook = existing && (existing.source === "bok" || existing.source === "bok+slopes" || existing.bookRuns != null);
+            const finalRuns = hasBook ? existing.runs : (item.slopesRuns + (item.extraRuns || 0));
+            return `
+              <tr>
+                <td>${formatDateNo(item.date)}</td>
+                <td><span class="rider-dot dot-${item.person}" style="margin-right:6px;"></span>${item.person}</td>
+                <td class="num">${item.slopesRuns}</td>
+                <td class="num">
+                  ${hasBook
+                    ? `<span class="muted">Låst av bok</span>`
+                    : `<input type="number" min="0" max="50" value="${item.extraRuns || 0}" class="price-input slopes-extra-inp" data-idx="${idx}" style="width:54px;" />`
+                  }
+                </td>
+                <td class="num"><strong>${finalRuns}</strong></td>
+                <td class="num muted" style="font-size:12px;">
+                  ${item.verticalM != null ? `${fmtNum(item.verticalM)}m` : "—"} · ${item.topSpeedKmh != null ? `${fmtNum(item.topSpeedKmh, 1)} km/t` : "—"} · ${item.distanceKm != null ? `${fmtNum(item.distanceKm, 1)} km` : "—"}
+                </td>
+                <td>
+                  ${hasBook
+                    ? `<span class="badge badge-both">Flettes (bok: ${existing.runs})</span>`
+                    : (existing ? `<span class="badge badge-slopes">Oppdaterer dag</span>` : `<span class="badge badge-slopes">Ny skidag</span>`)
+                  }
+                </td>
+              </tr>
+            `;
+          }).join("")}
+        </tbody>
+      `;
+
+      document.querySelectorAll(".slopes-extra-inp").forEach(inp => {
+        inp.addEventListener("input", () => {
+          const idx = Number(inp.dataset.idx);
+          pendingSlopes[idx].extraRuns = Math.max(0, Number(inp.value) || 0);
+          renderSlopesPreview();
+        });
+      });
+    }
+
+    document.getElementById("slopes-clear-btn").addEventListener("click", () => {
+      pendingSlopes = [];
+      renderSlopesPreview();
+    });
+
+    document.getElementById("slopes-save-btn").addEventListener("click", async () => {
+      if (!pendingSlopes.length) return;
+      let count = 0;
+      for (const item of pendingSlopes) {
+        const existing = sessions.find(s => s.date === item.date && s.person === item.person);
+        const hasBook = existing && (existing.source === "bok" || existing.source === "bok+slopes" || existing.bookRuns != null);
+        const finalRuns = hasBook ? existing.runs : Math.max(1, item.slopesRuns + (item.extraRuns || 0));
+
+        await saveSessionDoc({
+          date: item.date,
+          person: item.person,
+          runs: finalRuns,
+          bookRuns: hasBook ? (existing.bookRuns ?? existing.runs) : null,
+          slopesRuns: item.slopesRuns,
+          manualExtraRuns: hasBook ? Math.max(0, finalRuns - item.slopesRuns) : (item.extraRuns || 0),
+          source: hasBook ? "bok+slopes" : "slopes",
+          verticalM: item.verticalM,
+          topSpeedKmh: item.topSpeedKmh,
+          distanceKm: item.distanceKm,
+          note: existing?.note || ""
+        });
+        count++;
+      }
+      pendingSlopes = [];
+      renderSlopesPreview();
+      showToast(`Importerte ${count} Slopes-økt${count > 1 ? "er" : ""}`);
+    });
+
+    // === TAB 6: INNSTILLINGER ===
+    function renderSettings() {
+      const seasons = getAllSeasons();
+      document.getElementById("settings-pass-table").innerHTML = `
+        <thead>
+          <tr>
+            <th>Sesong</th>
+            <th class="num">Casper (kr)</th>
+            <th class="num">Christian (kr)</th>
+            <th class="num">Espen (kr)</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${seasons.map(sn => {
+            const p = seasonPasses[sn] || { Casper: 0, Christian: 0, Espen: 0 };
+            return `
+              <tr>
+                <td><strong>${sn}</strong></td>
+                <td class="num"><input type="number" class="price-input pass-inp" data-s="${sn}" data-p="Casper" value="${p.Casper ?? 0}" /></td>
+                <td class="num"><input type="number" class="price-input pass-inp" data-s="${sn}" data-p="Christian" value="${p.Christian ?? 0}" /></td>
+                <td class="num"><input type="number" class="price-input pass-inp" data-s="${sn}" data-p="Espen" value="${p.Espen ?? 0}" /></td>
+              </tr>
+            `;
+          }).join("")}
+        </tbody>
+      `;
+
+      document.getElementById("settings-unit-table").innerHTML = `
+        <thead>
+          <tr>
+            <th>Sesong</th>
+            <th class="num">Voksen Ord</th>
+            <th class="num">Voksen Høy</th>
+            <th class="num">Ungd. Ord</th>
+            <th class="num">Ungd. Høy</th>
+            <th class="num">Enkelt V</th>
+            <th class="num">Enkelt U</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${seasons.map(sn => {
+            const u = unitPrices[sn] || {};
+            return `
+              <tr>
+                <td><strong>${sn}</strong></td>
+                <td class="num"><input type="number" class="price-input unit-inp" data-s="${sn}" data-k="vOrd" value="${u.vOrd ?? ""}" placeholder="—" /></td>
+                <td class="num"><input type="number" class="price-input unit-inp" data-s="${sn}" data-k="vHoy" value="${u.vHoy ?? ""}" placeholder="—" /></td>
+                <td class="num"><input type="number" class="price-input unit-inp" data-s="${sn}" data-k="uOrd" value="${u.uOrd ?? ""}" placeholder="—" /></td>
+                <td class="num"><input type="number" class="price-input unit-inp" data-s="${sn}" data-k="uHoy" value="${u.uHoy ?? ""}" placeholder="—" /></td>
+                <td class="num"><input type="number" class="price-input unit-inp" data-s="${sn}" data-k="vEnk" value="${u.vEnk ?? ""}" placeholder="—" /></td>
+                <td class="num"><input type="number" class="price-input unit-inp" data-s="${sn}" data-k="uEnk" value="${u.uEnk ?? ""}" placeholder="—" /></td>
+              </tr>
+            `;
+          }).join("")}
+        </tbody>
+      `;
+    }
+
+    async function collectAndSavePrices() {
+      document.querySelectorAll(".pass-inp").forEach(inp => {
+        const s = inp.dataset.s, p = inp.dataset.p;
+        if (!seasonPasses[s]) seasonPasses[s] = {};
+        seasonPasses[s][p] = Math.max(0, Number(inp.value) || 0);
+      });
+      document.querySelectorAll(".unit-inp").forEach(inp => {
+        const s = inp.dataset.s, k = inp.dataset.k;
+        if (!unitPrices[s]) unitPrices[s] = {};
+        unitPrices[s][k] = inp.value === "" ? null : Number(inp.value);
+      });
+      await saveMetaConfig();
+      renderOverview();
+      renderEconomy();
+      showToast("Priser lagret");
+    }
+
+    document.getElementById("save-prices-btn").addEventListener("click", collectAndSavePrices);
+    document.getElementById("save-unit-prices-btn").addEventListener("click", collectAndSavePrices);
+
+    document.getElementById("export-json-btn").addEventListener("click", () => {
+      const payload = { exportedAt: new Date().toISOString(), seasonPasses, unitPrices, sessions };
+      downloadFile(`skilogg-backup-${new Date().toISOString().slice(0,10)}.json`, JSON.stringify(payload, null, 2), "application/json");
+    });
+
+    document.getElementById("export-csv-btn").addEventListener("click", () => {
+      const header = "dato,sesong,person,turer,manuelle_turer,kilde,hoydemeter,toppfart_kmt,distanse_km,notat";
+      const rows = sessions.slice().sort((a, b) => a.date.localeCompare(b.date)).map(s =>
+        [s.date, s.season || getSeasonFromDate(s.date), s.person, s.runs, s.manualExtraRuns || 0, s.source || "bok", s.verticalM ?? "", s.topSpeedKmh ?? "", s.distanceKm ?? "", `"${(s.note || "").replace(/"/g, '""')}"`].join(",")
+      );
+      downloadFile(`skilogg-${new Date().toISOString().slice(0,10)}.csv`, [header, ...rows].join("\n"), "text/csv");
+    });
+
+    document.getElementById("resync-book-btn").addEventListener("click", async () => {
+      await seedMissingBookEntries(false);
+    });
+
+    function downloadFile(name, content, type) {
+      const blob = new Blob([content], { type });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function renderAll() {
+      renderOverview();
+      renderStats();
+      renderEconomy();
+      renderLog();
+      renderQuickFormState();
+      renderSettings();
+    }
+  </script>
+</body>
+</html>
