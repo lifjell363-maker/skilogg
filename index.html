@@ -3,14 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0b0d11" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Skilogg" />
   <meta name="format-detection" content="telephone=no" />
-  <meta name="theme-color" content="#0b0d11" />
   <title>Skilogg</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0d11'/%3E%3Cpath d='M10 48 L27 20 L38 37 L44 28 L54 48 Z' fill='none' stroke='%23e2e8f0' stroke-width='3.5' stroke-linejoin='round'/%3E%3Cpath d='M21 30 L27 34 L32 28' fill='none' stroke='%2338bdf8' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <style>
@@ -30,41 +33,60 @@
       --espen: #f59e0b;
       --danger: #f87171;
       --ok: #34d399;
-      --radius: 12px;
-      --radius-sm: 8px;
+      --radius: 14px;
+      --radius-sm: 10px;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+    }
 
-    html, body {
+    html {
+      background: var(--bg);
+      overscroll-behavior-y: none;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
       background: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
       font-size: 14px;
       line-height: 1.45;
       min-height: 100vh;
+      min-height: 100dvh;
       overflow-x: hidden;
-      -webkit-text-size-adjust: 100%;
       overscroll-behavior-y: none;
+      -webkit-user-select: none;
+      user-select: none;
       touch-action: manipulation;
     }
 
-    button, input, select, textarea, a {
+    button, input, select, textarea {
       font: inherit;
       color: inherit;
       touch-action: manipulation;
     }
 
-    input, select, textarea {
+    input, textarea, select {
+      -webkit-user-select: text;
+      user-select: text;
       font-size: 16px;
     }
 
-    button, nav, header.topbar, .pill, .subtabs {
-      user-select: none;
-      -webkit-user-select: none;
+    button {
+      cursor: pointer;
+      background: none;
+      border: none;
+      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
     }
-
-    button { cursor: pointer; background: none; border: none; }
+    button:active:not(:disabled) {
+      transform: scale(0.97);
+    }
 
     /* Login Gate */
     #login-screen {
@@ -74,7 +96,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 24px;
+      padding: calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));
       z-index: 1000;
     }
     #login-screen.hidden { display: none; }
@@ -84,29 +106,36 @@
       max-width: 340px;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 16px;
+      border-radius: 18px;
       padding: 28px 24px;
     }
 
     .brand-row {
       display: flex;
       align-items: center;
-      gap: 10px;
-      margin-bottom: 20px;
+      gap: 11px;
+      margin-bottom: 22px;
     }
     .brand-icon {
-      width: 32px;
-      height: 32px;
-      border-radius: 8px;
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
       background: var(--surface-2);
       border: 1px solid var(--border);
       display: grid;
       place-items: center;
-      color: var(--text);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .brand-icon img {
+      width: 28px;
+      height: 28px;
+      object-fit: contain;
+      display: block;
     }
     .brand-title {
       font-size: 18px;
-      font-weight: 600;
+      font-weight: 650;
       letter-spacing: -0.02em;
     }
 
@@ -123,10 +152,20 @@
       background: var(--bg);
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
-      padding: 10px 12px;
+      padding: 11px 12px;
       color: var(--text);
       outline: none;
+      font-size: 16px;
+      min-height: 44px;
       transition: border-color 0.15s;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    select.input {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238b96a9' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      padding-right: 30px;
     }
     .input:focus { border-color: var(--accent); }
 
@@ -136,13 +175,13 @@
       justify-content: center;
       gap: 8px;
       padding: 10px 14px;
+      min-height: 40px;
       border-radius: var(--radius-sm);
       font-weight: 500;
-      font-size: 13px;
+      font-size: 14px;
       border: 1px solid var(--border);
       background: var(--surface-2);
       color: var(--text);
-      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
     }
     .btn:hover { background: var(--surface-3); border-color: var(--border-strong); }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -159,10 +198,10 @@
       background: rgba(248, 113, 113, 0.08);
     }
     .btn-danger:hover { background: rgba(248, 113, 113, 0.16); }
-    .btn-sm { padding: 6px 10px; font-size: 12px; }
+    .btn-sm { padding: 6px 11px; min-height: 32px; font-size: 12px; }
     .btn-icon {
-      width: 34px;
-      height: 34px;
+      width: 36px;
+      height: 36px;
       padding: 0;
       border-radius: var(--radius-sm);
       border: 1px solid var(--border);
@@ -176,29 +215,34 @@
 
     .error-msg {
       color: var(--danger);
-      font-size: 12px;
+      font-size: 13px;
       margin-top: 8px;
-      min-height: 16px;
+      min-height: 18px;
     }
 
     /* App Shell */
-    #app { display: none; min-height: 100vh; padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+    #app {
+      display: none;
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding-bottom: calc(82px + env(safe-area-inset-bottom));
+    }
     #app.visible { display: block; }
 
     header.topbar {
       position: sticky;
       top: 0;
       z-index: 50;
-      padding-top: env(safe-area-inset-top);
       background: rgba(11, 13, 17, 0.88);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
       border-bottom: 1px solid var(--border);
+      padding-top: env(safe-area-inset-top);
     }
     .topbar-inner {
       max-width: 1040px;
       margin: 0 auto;
-      padding: 12px 16px;
+      padding: 10px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -249,7 +293,6 @@
       font-size: 13px;
       font-weight: 500;
       color: var(--text-muted);
-      transition: background 0.15s, color 0.15s;
     }
     .nav-btn:hover { color: var(--text); }
     .nav-btn.active { background: var(--surface-3); color: var(--text); }
@@ -267,13 +310,13 @@
       left: 0;
       right: 0;
       z-index: 60;
-      background: rgba(19, 23, 32, 0.94);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      background: rgba(19, 23, 32, 0.92);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
       border-top: 1px solid var(--border);
       display: grid;
       grid-template-columns: repeat(5, 1fr);
-      padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+      padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
     }
     .bnav-btn {
       display: flex;
@@ -285,7 +328,7 @@
       color: var(--text-muted);
       font-size: 10px;
       font-weight: 500;
-      border-radius: 8px;
+      border-radius: 10px;
     }
     .bnav-btn.active { color: var(--text); }
     .bnav-btn.active svg { color: var(--accent); }
@@ -300,29 +343,44 @@
     main.container {
       max-width: 1040px;
       margin: 0 auto;
-      padding: 18px 16px;
+      padding: 16px 14px;
+    }
+    @media (min-width: 720px) {
+      main.container { padding: 20px 16px; }
     }
 
     .tab-panel { display: none; }
-    .tab-panel.active { display: block; }
+    .tab-panel.active {
+      display: block;
+      animation: tabFade 0.16s ease-out;
+    }
+    @keyframes tabFade {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
 
     /* Pills & Filters */
     .filter-bar {
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
       gap: 6px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
+      padding-bottom: 2px;
       align-items: center;
     }
+    .filter-bar::-webkit-scrollbar { display: none; }
     .pill {
-      padding: 6px 12px;
+      flex-shrink: 0;
+      padding: 7px 13px;
       border-radius: 999px;
       font-size: 12px;
       font-weight: 500;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text-muted);
-      transition: all 0.15s;
     }
     .pill:hover { color: var(--text); border-color: var(--border-strong); }
     .pill.active {
@@ -337,7 +395,7 @@
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 10px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
     @media (min-width: 720px) {
       .grid-4 { grid-template-columns: repeat(4, 1fr); gap: 12px; }
@@ -346,18 +404,18 @@
     .grid-3 {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 12px;
-      margin-bottom: 16px;
+      gap: 10px;
+      margin-bottom: 14px;
     }
     @media (min-width: 720px) {
-      .grid-3 { grid-template-columns: repeat(3, 1fr); }
+      .grid-3 { grid-template-columns: repeat(3, 1fr); gap: 12px; }
     }
 
     .grid-2 {
       display: grid;
       grid-template-columns: 1fr;
       gap: 12px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
     @media (min-width: 720px) {
       .grid-2 { grid-template-columns: repeat(2, 1fr); }
@@ -367,8 +425,8 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 16px;
-      margin-bottom: 14px;
+      padding: 15px;
+      margin-bottom: 12px;
     }
     .grid-4 .card, .grid-3 .card, .grid-2 .card { margin-bottom: 0; }
 
@@ -378,6 +436,7 @@
       justify-content: space-between;
       gap: 10px;
       margin-bottom: 12px;
+      flex-wrap: wrap;
     }
     .card-title {
       font-size: 13px;
@@ -395,13 +454,16 @@
       color: var(--text-muted);
       text-transform: uppercase;
       letter-spacing: 0.04em;
-      margin-bottom: 6px;
+      margin-bottom: 5px;
     }
     .kpi-value {
-      font-size: 24px;
+      font-size: 22px;
       font-weight: 650;
       letter-spacing: -0.03em;
       font-variant-numeric: tabular-nums;
+    }
+    @media (min-width: 720px) {
+      .kpi-value { font-size: 24px; }
     }
     .kpi-sub {
       font-size: 11px;
@@ -476,7 +538,7 @@
     /* Charts */
     .chart-wrap {
       position: relative;
-      height: 270px;
+      height: 260px;
       width: 100%;
     }
 
@@ -524,6 +586,7 @@
     }
     .badge-hi { color: #fbbf24; border-color: rgba(251,191,36,0.28); background: rgba(251,191,36,0.08); }
     .badge-ord { color: var(--text-muted); }
+    .badge-est { color: #93c5fd; border-color: rgba(147,197,253,0.28); background: rgba(147,197,253,0.08); }
     .badge-slopes { color: #38bdf8; border-color: rgba(56,189,248,0.28); background: rgba(56,189,248,0.08); }
     .badge-bok { color: #cbd5e1; }
     .badge-both { color: #34d399; border-color: rgba(52,211,153,0.28); background: rgba(52,211,153,0.08); }
@@ -532,8 +595,8 @@
     .rider-entry-card {
       background: var(--bg);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px;
+      border-radius: 12px;
+      padding: 13px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -545,34 +608,37 @@
       gap: 8px;
     }
     .step-btn {
-      width: 36px;
-      height: 36px;
-      border-radius: 8px;
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text);
-      font-size: 18px;
+      font-size: 20px;
       display: grid;
       place-items: center;
     }
     .step-btn:hover { background: var(--surface-2); border-color: var(--border-strong); }
     .step-input {
-      width: 56px;
+      width: 60px;
+      height: 42px;
       text-align: center;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 7px 4px;
+      border-radius: 10px;
+      padding: 6px 4px;
       font-size: 16px;
       font-weight: 600;
       font-variant-numeric: tabular-nums;
+      -webkit-appearance: none;
+      appearance: none;
     }
 
     /* Dropzone */
     .dropzone {
       border: 1.5px dashed var(--border-strong);
-      border-radius: 10px;
-      padding: 24px 16px;
+      border-radius: 12px;
+      padding: 26px 16px;
       text-align: center;
       background: var(--bg);
       transition: border-color 0.15s, background 0.15s;
@@ -611,13 +677,13 @@
 
     .ach-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
       gap: 10px;
     }
     .ach-item {
       background: var(--bg);
       border: 1px solid var(--border);
-      border-radius: 9px;
+      border-radius: 10px;
       padding: 11px 12px;
     }
     .ach-title { font-size: 13px; font-weight: 600; margin-bottom: 3px; }
@@ -632,7 +698,7 @@
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
       z-index: 200;
     }
     .modal-backdrop.open { display: flex; }
@@ -641,16 +707,17 @@
       max-width: 440px;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 16px;
       padding: 20px;
-      max-height: 90vh;
+      max-height: 88dvh;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
     }
 
     /* Toast */
     #toast {
       position: fixed;
-      bottom: 84px;
+      bottom: calc(82px + env(safe-area-inset-bottom));
       left: 50%;
       transform: translateX(-50%) translateY(16px);
       background: var(--surface-3);
@@ -665,21 +732,33 @@
       transition: all 0.2s ease;
       z-index: 500;
       white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
     @media (min-width: 780px) { #toast { bottom: 24px; } }
 
     .price-input {
-      width: 74px;
+      width: 78px;
       background: var(--bg);
       border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 5px 7px;
+      border-radius: 7px;
+      padding: 6px 7px;
       text-align: right;
       font-size: 16px;
       font-variant-numeric: tabular-nums;
+      -webkit-appearance: none;
+      appearance: none;
     }
     .price-input:focus { outline: none; border-color: var(--accent); }
+
+    .check-est {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
 
     .banner-warn {
       background: rgba(245, 158, 11, 0.08);
@@ -697,18 +776,26 @@
       display: inline-flex;
       background: var(--bg);
       border: 1px solid var(--border);
-      border-radius: 9px;
+      border-radius: 10px;
       padding: 3px;
       margin-bottom: 14px;
     }
     .subtab-btn {
-      padding: 7px 14px;
-      font-size: 12px;
+      padding: 8px 14px;
+      font-size: 13px;
       font-weight: 500;
       color: var(--text-muted);
-      border-radius: 6px;
+      border-radius: 7px;
     }
     .subtab-btn.active { background: var(--surface-2); color: var(--text); }
+
+    .compact-select {
+      width: auto;
+      min-width: 112px;
+      min-height: 38px;
+      padding: 6px 28px 6px 10px;
+      font-size: 16px;
+    }
   </style>
 </head>
 <body>
@@ -718,12 +805,12 @@
     <form class="login-card" id="login-form" autocomplete="off">
       <div class="brand-row">
         <div class="brand-icon">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg>
+          <img src="./apple-touch-icon.png" alt="Skilogg" />
         </div>
         <div class="brand-title">Skilogg</div>
       </div>
       <label class="field-label" for="pass-input">Hyttekode</label>
-      <input id="pass-input" class="input" type="password" placeholder="Skriv inn kode" autofocus required />
+      <input id="pass-input" class="input" type="password" placeholder="Skriv inn kode" autocomplete="off" required />
       <div class="error-msg" id="login-error"></div>
       <button type="submit" class="btn btn-primary" style="width:100%; margin-top:8px;">Lås opp</button>
     </form>
@@ -735,7 +822,7 @@
       <div class="topbar-inner">
         <div class="top-left">
           <div class="brand-icon">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg>
+            <img src="./apple-touch-icon.png" alt="Skilogg" />
           </div>
           <span class="brand-title">Skilogg</span>
           <span class="sync-pill" id="sync-pill" title="Tilkoblingsstatus til Firebase">
@@ -832,9 +919,9 @@
           <div class="card-header">
             <div class="card-title">Duell</div>
             <div style="display:flex; align-items:center; gap:8px;">
-              <select id="duel-a" class="input" style="width:auto; padding:5px 10px;"></select>
+              <select id="duel-a" class="input compact-select"></select>
               <span class="muted" style="font-size:12px;">mot</span>
-              <select id="duel-b" class="input" style="width:auto; padding:5px 10px;"></select>
+              <select id="duel-b" class="input compact-select"></select>
             </div>
           </div>
           <div id="duel-body"></div>
@@ -866,7 +953,7 @@
         <div class="card">
           <div class="card-header">
             <div class="card-title">Sesongkort mot dagskort og enkelttur</div>
-            <div class="card-sub">2024/25–2026/27 bruker offisielle priser. 2021/22–2023/24 er estimert ut fra prisutviklingen på sesongkortene (kan endres i Innstillinger).</div>
+            <div class="card-sub">2021/22–2023/24 er estimert ut fra sesongkortveksten</div>
           </div>
           <div class="chart-wrap">
             <canvas id="econ-chart"></canvas>
@@ -898,14 +985,14 @@
       <section id="tab-logg" class="tab-panel">
         <div class="card" style="padding:12px 14px;">
           <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-            <select id="log-filter-season" class="input" style="width:auto; min-width:130px; padding:7px 10px;"></select>
-            <select id="log-filter-person" class="input" style="width:auto; min-width:120px; padding:7px 10px;">
+            <select id="log-filter-season" class="input compact-select"></select>
+            <select id="log-filter-person" class="input compact-select">
               <option value="all">Alle kjørere</option>
               <option value="Casper">Casper</option>
               <option value="Christian">Christian</option>
               <option value="Espen">Espen</option>
             </select>
-            <select id="log-filter-source" class="input" style="width:auto; min-width:120px; padding:7px 10px;">
+            <select id="log-filter-source" class="input compact-select">
               <option value="all">Alle kilder</option>
               <option value="bok">Bok</option>
               <option value="bok+slopes">Bok + Slopes</option>
@@ -1020,7 +1107,7 @@
           <div class="card-header">
             <div>
               <div class="card-title">Heiskortpriser per sesong (Rauland Skisenter)</div>
-              <div class="card-sub">Fjern haken i «Ca.» når du legger inn eksakte priser for eldre sesonger</div>
+              <div class="card-sub">2021/22–2023/24 er estimert ut fra sesongkortprisene. Fjern haken på «Ca.» hvis du legger inn eksakte tall.</div>
             </div>
             <button type="button" class="btn btn-primary btn-sm" id="save-unit-prices-btn">Lagre priser</button>
           </div>
@@ -1048,23 +1135,23 @@
     <!-- Mobile Bottom Navigation -->
     <nav class="bottom-nav" aria-label="Mobilmeny">
       <button class="bnav-btn active" data-tab="oversikt">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
         <span>Oversikt</span>
       </button>
       <button class="bnav-btn" data-tab="statistikk">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
         <span>Statistikk</span>
       </button>
       <button class="bnav-btn" data-tab="okonomi">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M14.5 9a2.5 2.5 0 0 0-5 0c0 2.5 5 2 5 4.5a2.5 2.5 0 0 1-5 0"/><path d="M12 6v12"/></svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M14.5 9a2.5 2.5 0 0 0-5 0c0 2.5 5 2 5 4.5a2.5 2.5 0 0 1-5 0"/><path d="M12 6v12"/></svg>
         <span>Økonomi</span>
       </button>
       <button class="bnav-btn" data-tab="logg">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
         <span>Logg</span>
       </button>
       <button class="bnav-btn" data-tab="registrer">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
         <span>Registrer</span>
       </button>
     </nav>
@@ -1084,25 +1171,25 @@
         <div class="grid-2" style="margin-bottom:0;">
           <div>
             <label class="field-label" for="edit-runs">Totalt antall turer</label>
-            <input id="edit-runs" type="number" min="1" max="150" class="input" required />
+            <input id="edit-runs" type="number" inputmode="numeric" min="1" max="150" class="input" required />
           </div>
           <div>
             <label class="field-label" for="edit-extra">Herav lagt til manuelt</label>
-            <input id="edit-extra" type="number" min="0" max="100" class="input" />
+            <input id="edit-extra" type="number" inputmode="numeric" min="0" max="100" class="input" />
           </div>
         </div>
         <div class="grid-3" style="margin-bottom:0;">
           <div>
             <label class="field-label" for="edit-vert">Høydemeter (m)</label>
-            <input id="edit-vert" type="number" min="0" step="1" class="input" placeholder="—" />
+            <input id="edit-vert" type="number" inputmode="numeric" min="0" step="1" class="input" placeholder="—" />
           </div>
           <div>
             <label class="field-label" for="edit-speed">Toppfart (km/t)</label>
-            <input id="edit-speed" type="number" min="0" step="0.1" class="input" placeholder="—" />
+            <input id="edit-speed" type="number" inputmode="decimal" min="0" step="0.1" class="input" placeholder="—" />
           </div>
           <div>
             <label class="field-label" for="edit-dist">Distanse (km)</label>
-            <input id="edit-dist" type="number" min="0" step="0.1" class="input" placeholder="—" />
+            <input id="edit-dist" type="number" inputmode="decimal" min="0" step="0.1" class="input" placeholder="—" />
           </div>
         </div>
         <div>
@@ -1120,27 +1207,27 @@
     </div>
   </div>
 
-  <!-- Confirmation Modal (replaces native confirm) -->
-  <div class="modal-backdrop" id="confirm-modal">
-    <div class="modal" style="max-width:360px;">
-      <div class="card-title" id="confirm-title" style="margin-bottom:8px;">Bekreft</div>
-      <div class="muted" id="confirm-msg" style="margin-bottom:18px; font-size:13px;"></div>
-      <div style="display:flex; justify-content:flex-end; gap:8px;">
-        <button type="button" class="btn" id="confirm-cancel-btn">Avbryt</button>
-        <button type="button" class="btn btn-danger" id="confirm-ok-btn">Slett</button>
-      </div>
-    </div>
-  </div>
-
   <div id="toast"></div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
     import {
-      getFirestore, collection, doc, setDoc, deleteDoc, getDoc, getDocs,
-      onSnapshot, writeBatch
+      initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager,
+      collection, doc, setDoc, deleteDoc, getDoc, getDocs, onSnapshot, writeBatch
     } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+
+    // Register Service Worker for fast app startup & offline support
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch((err) => {
+          console.warn("SW registration skipped:", err);
+        });
+      });
+    }
+
+    // Prevent pinch/gesture zoom on iOS Safari while keeping smooth scroll
+    document.addEventListener("gesturestart", (e) => e.preventDefault(), { passive: false });
 
     // === FIREBASE CONFIG ===
     const firebaseConfig = {
@@ -1171,6 +1258,7 @@
       "2026/2027": { Casper: 4617, Espen: 5787, Christian: 4617 }
     };
 
+    // 2024/25–2026/27: official prices. 2021/22–2023/24: scaled estimates from exact season pass growth (marked est: true).
     const DEFAULT_UNIT_PRICES = {
       "2021/2022": { vOrd: 470, vHoy: 520, uOrd: 340, uHoy: 430, vEnk: 100, uEnk: 70, est: true },
       "2022/2023": { vOrd: 470, vHoy: 520, uOrd: 340, uHoy: 430, vEnk: 100, uEnk: 70, est: true },
@@ -1236,7 +1324,7 @@
     function checkHighSeason(dateStr) {
       const [y, m, d] = dateStr.split("-").map(Number);
       const dt = new Date(Date.UTC(y, m - 1, d));
-      const dow = dt.getUTCDay(); // 0=Sun, 6=Sat
+      const dow = dt.getUTCDay();
       if (dow === 6) return { high: true, reason: "Lørdag" };
       if ((m === 12 && d >= 20) || (m === 1 && d === 1)) return { high: true, reason: "Jul/nyttår" };
       const wk = getISOWeek(dt);
@@ -1261,28 +1349,17 @@
       if (n === null || n === undefined || Number.isNaN(n)) return "—";
       return Number(n).toLocaleString("nb-NO", { minimumFractionDigits: dec, maximumFractionDigits: dec });
     }
-    function fmtKr(n) {
+    function fmtKr(n, approx = false) {
       if (n === null || n === undefined || Number.isNaN(n)) return "—";
-      return `${Math.round(n).toLocaleString("nb-NO")} kr`;
-    }
-    function fmtKrEst(n, isEst = false) {
-      if (n === null || n === undefined || Number.isNaN(n)) return "—";
-      return `${isEst ? "ca. " : ""}${Math.round(n).toLocaleString("nb-NO")} kr`;
+      return `${approx ? "ca. " : ""}${Math.round(n).toLocaleString("nb-NO")} kr`;
     }
 
-    function askConfirm(title, message, onConfirm) {
-      const modal = document.getElementById("confirm-modal");
-      document.getElementById("confirm-title").textContent = title;
-      document.getElementById("confirm-msg").textContent = message;
-      modal.classList.add("open");
-
-      const okBtn = document.getElementById("confirm-ok-btn");
-      const cancelBtn = document.getElementById("confirm-cancel-btn");
-      const close = () => modal.classList.remove("open");
-
-      okBtn.onclick = async () => { close(); await onConfirm(); };
-      cancelBtn.onclick = close;
-      modal.onclick = (e) => { if (e.target === modal) close(); };
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove("show"), 2600);
     }
 
     function setSyncState(state, text, bannerMsg = "") {
@@ -1345,6 +1422,7 @@
         localStorage.setItem(UNLOCK_KEY, "1");
         loginErr.textContent = "";
         passInput.value = "";
+        passInput.blur();
         unlockApp();
       } else {
         loginErr.textContent = "Feil kode.";
@@ -1357,7 +1435,6 @@
       appEl.classList.remove("visible");
       loginScreen.classList.remove("hidden");
       passInput.value = "";
-      passInput.focus();
     });
 
     // === FIREBASE INIT & SYNC ===
@@ -1369,7 +1446,13 @@
       try {
         const app = initializeApp(firebaseConfig);
         auth = getAuth(app);
-        db = getFirestore(app);
+        try {
+          db = initializeFirestore(app, {
+            localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+          });
+        } catch {
+          db = getFirestore(app);
+        }
 
         await signInAnonymously(auth);
 
@@ -1380,8 +1463,14 @@
             const metaSnap = await getDoc(metaRef);
             if (metaSnap.exists()) {
               const data = metaSnap.data();
-              if (data.seasonPasses) seasonPasses = mergePriceMaps(DEFAULT_SEASON_PASSES, data.seasonPasses);
-              if (data.unitPrices) unitPrices = mergePriceMaps(DEFAULT_UNIT_PRICES, data.unitPrices);
+              if (data.seasonPasses) seasonPasses = mergePassMaps(DEFAULT_SEASON_PASSES, data.seasonPasses);
+              if (data.unitPrices) {
+                const { merged, backfilled } = mergeUnitPriceMaps(DEFAULT_UNIT_PRICES, data.unitPrices);
+                unitPrices = merged;
+                if (backfilled) {
+                  await setDoc(metaRef, { unitPrices, updatedAt: new Date().toISOString() }, { merge: true });
+                }
+              }
             } else {
               setSyncState("loading", "Lagrer bokdata...");
               await setDoc(metaRef, {
@@ -1396,8 +1485,8 @@
             onSnapshot(metaRef, (snap) => {
               if (!snap.exists()) return;
               const data = snap.data();
-              if (data.seasonPasses) seasonPasses = mergePriceMaps(DEFAULT_SEASON_PASSES, data.seasonPasses);
-              if (data.unitPrices) unitPrices = mergePriceMaps(DEFAULT_UNIT_PRICES, data.unitPrices);
+              if (data.seasonPasses) seasonPasses = mergePassMaps(DEFAULT_SEASON_PASSES, data.seasonPasses);
+              if (data.unitPrices) unitPrices = mergeUnitPriceMaps(DEFAULT_UNIT_PRICES, data.unitPrices).merged;
               renderEconomy();
               renderSettings();
             });
@@ -1410,9 +1499,9 @@
                   list.push({ id: d.id, ...v });
                 }
               });
-              sessions = list;
+              if (list.length > 0) sessions = list;
               isCloudReady = true;
-              setSyncState("online", "Tilkoblet");
+              setSyncState("online", navigator.onLine ? "Tilkoblet" : "Frakoblet");
               renderAll();
             }, (err) => {
               console.error("Firestore snapshot error:", err);
@@ -1429,17 +1518,45 @@
       }
     }
 
-    function mergePriceMaps(defaults, saved) {
+    window.addEventListener("online", () => { if (isCloudReady) setSyncState("online", "Tilkoblet"); });
+    window.addEventListener("offline", () => { if (isCloudReady) setSyncState("loading", "Offline-buffer"); });
+
+    function mergePassMaps(defaults, saved) {
       const out = structuredClone(defaults);
       for (const s of Object.keys(saved || {})) {
-        if (!out[s]) out[s] = {};
-        for (const [k, v] of Object.entries(saved[s] || {})) {
-          if (v !== null && v !== undefined) {
-            out[s][k] = v;
-          }
-        }
+        out[s] = { ...(out[s] || {}), ...(saved[s] || {}) };
       }
       return out;
+    }
+
+    // Backfill null fields from older saved config with the new ca.-estimates without touching user-entered prices
+    function mergeUnitPriceMaps(defaults, saved) {
+      const out = structuredClone(defaults);
+      let backfilled = false;
+      const keys = ["vOrd", "vHoy", "uOrd", "uHoy", "vEnk", "uEnk"];
+      for (const s of Object.keys(saved || {})) {
+        const sv = saved[s] || {};
+        const def = defaults[s] || {};
+        const entry = { ...(out[s] || {}) };
+        let hadSavedNumbers = false;
+        for (const k of keys) {
+          if (sv[k] !== null && sv[k] !== undefined && sv[k] !== "") {
+            entry[k] = Number(sv[k]);
+            hadSavedNumbers = true;
+          } else if (def[k] !== null && def[k] !== undefined) {
+            entry[k] = def[k];
+            backfilled = true;
+          }
+        }
+        if (typeof sv.est === "boolean") {
+          entry.est = sv.est;
+        } else {
+          entry.est = hadSavedNumbers ? Boolean(def.est) : Boolean(def.est ?? true);
+          if (backfilled) entry.est = Boolean(def.est);
+        }
+        out[s] = entry;
+      }
+      return { merged: out, backfilled };
     }
 
     async function seedMissingBookEntries(silent = false) {
@@ -1519,6 +1636,7 @@
       document.querySelectorAll("[data-tab]").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.tab === tabName);
       });
+      window.scrollTo({ top: 0, behavior: "instant" });
       if (tabName === "oversikt") renderOverview();
       if (tabName === "statistikk") renderStats();
       if (tabName === "okonomi") renderEconomy();
@@ -2021,24 +2139,30 @@
       const scopeHasEst = pricedScope.some(e => e.isEst);
       const sumSaveDay = hasAnyPriced ? pricedScope.reduce((a, e) => a + e.saveDay, 0) : null;
       const sumSaveSingle = hasAnyPriced ? pricedScope.reduce((a, e) => a + e.saveSingle, 0) : null;
-      const pricedLabel = selectedEconSeason === "all"
-        ? (scopeHasEst ? "Inkl. estimater for 2021/22–2023/24" : "Alle 6 sesonger (offisielle priser)")
-        : (hasAnyPriced ? (scopeHasEst ? "Estimert prisliste (ca.)" : "Offisielle priser (høy/ord)") : "Mangler prisliste i Innstillinger");
+
+      let pricedLabel = "Mangler prisliste";
+      if (hasAnyPriced) {
+        if (selectedEconSeason === "all") {
+          pricedLabel = scopeHasEst ? "Inkl. ca.-estimat 2021/22–2023/24" : "Alle sesonger (offisielle priser)";
+        } else {
+          pricedLabel = scopeHasEst ? "Estimert pris (ca.) · høy/ord" : "Offisielle priser (høy/ord)";
+        }
+      }
 
       document.getElementById("econ-kpis").innerHTML = `
         <div class="card">
           <div class="kpi-label">Betalt sesongkort</div>
           <div class="kpi-value">${fmtKr(sumPaid)}</div>
-          <div class="kpi-sub">${selectedEconSeason === "all" ? "Alle 6 sesonger" : selectedEconSeason}</div>
+          <div class="kpi-sub">${selectedEconSeason === "all" ? `Alle ${scope.length} sesonger` : selectedEconSeason}</div>
         </div>
         <div class="card">
           <div class="kpi-label">Spart mot dagskort</div>
-          <div class="kpi-value ${sumSaveDay != null ? (sumSaveDay >= 0 ? "pos" : "neg") : ""}">${fmtKrEst(sumSaveDay, scopeHasEst)}</div>
+          <div class="kpi-value ${sumSaveDay != null ? (sumSaveDay >= 0 ? "pos" : "neg") : ""}">${sumSaveDay != null ? fmtKr(sumSaveDay, scopeHasEst) : "—"}</div>
           <div class="kpi-sub">${pricedLabel}</div>
         </div>
         <div class="card">
           <div class="kpi-label">Spart mot enkelttur</div>
-          <div class="kpi-value ${sumSaveSingle != null ? (sumSaveSingle >= 0 ? "pos" : "neg") : ""}">${fmtKrEst(sumSaveSingle, scopeHasEst)}</div>
+          <div class="kpi-value ${sumSaveSingle != null ? (sumSaveSingle >= 0 ? "pos" : "neg") : ""}">${sumSaveSingle != null ? fmtKr(sumSaveSingle, scopeHasEst) : "—"}</div>
           <div class="kpi-sub">${pricedLabel}</div>
         </div>
         <div class="card">
@@ -2087,7 +2211,7 @@
       econChart = new Chart(ctx, {
         type: "bar",
         data: {
-          labels: chartSeasons.map(e => e.season),
+          labels: chartSeasons.map(e => e.isEst ? `${e.season} (ca.)` : e.season),
           datasets: [
             { label: "Betalt sesongkort", data: chartSeasons.map(e => e.paid), backgroundColor: "#64748b", borderRadius: 4 },
             { label: "Dagskortverdi", data: chartSeasons.map(e => e.dayVal), backgroundColor: "#38bdf8", borderRadius: 4 },
@@ -2115,22 +2239,22 @@
             <tr>
               <td>
                 <strong>${e.season}</strong>
-                ${e.isEst ? `<span class="badge" style="margin-left:5px; font-size:10px; padding:1px 5px;">ca.</span>` : ""}
+                ${e.isEst ? `<span class="badge badge-est" style="margin-left:5px;">ca.</span>` : ""}
               </td>
               <td class="num">${e.days} <span class="muted">(${e.hiDays}/${e.ordDays})</span></td>
               <td class="num">${fmtNum(e.runs)}</td>
               <td class="num">${fmtKr(e.paid)}</td>
-              <td class="num">${fmtKrEst(e.dayVal, e.isEst)}</td>
-              <td class="num ${e.saveDay != null ? (e.saveDay >= 0 ? "pos" : "neg") : "muted"}">${fmtKrEst(e.saveDay, e.isEst)}</td>
-              <td class="num">${fmtKrEst(e.singleVal, e.isEst)}</td>
-              <td class="num ${e.saveSingle != null ? (e.saveSingle >= 0 ? "pos" : "neg") : "muted"}">${fmtKrEst(e.saveSingle, e.isEst)}</td>
+              <td class="num">${e.dayVal != null ? fmtKr(e.dayVal, e.isEst) : "—"}</td>
+              <td class="num ${e.saveDay != null ? (e.saveDay >= 0 ? "pos" : "neg") : "muted"}">${e.saveDay != null ? fmtKr(e.saveDay, e.isEst) : "—"}</td>
+              <td class="num">${e.singleVal != null ? fmtKr(e.singleVal, e.isEst) : "—"}</td>
+              <td class="num ${e.saveSingle != null ? (e.saveSingle >= 0 ? "pos" : "neg") : "muted"}">${e.saveSingle != null ? fmtKr(e.saveSingle, e.isEst) : "—"}</td>
             </tr>
           `).join("")}
         </tbody>
       `;
 
       document.getElementById("econ-person-sub").textContent = selectedEconSeason === "all"
-        ? (scopeHasEst ? "Alle 6 sesonger · dagskort/enkelttur inkl. ca.-estimater for 2021/22–2023/24" : "Alle 6 sesonger")
+        ? (scopeHasEst ? "Alle 6 sesonger (inkl. ca.-estimat 2021/22–2023/24)" : "Alle 6 sesonger")
         : `Sesong ${selectedEconSeason}${scopeHasEst ? " (ca.-estimat)" : ""}`;
 
       document.getElementById("econ-person-table").innerHTML = `
@@ -2163,8 +2287,8 @@
                 <td class="num">${fmtKr(paid)}</td>
                 <td class="num">${krRun != null ? `${fmtNum(krRun, 1)} kr` : "—"}</td>
                 <td class="num">${krDay != null ? fmtKr(krDay) : "—"}</td>
-                <td class="num ${sDay != null ? (sDay >= 0 ? "pos" : "neg") : "muted"}">${fmtKrEst(sDay, scopeHasEst)}</td>
-                <td class="num ${sSingle != null ? (sSingle >= 0 ? "pos" : "neg") : "muted"}">${fmtKrEst(sSingle, scopeHasEst)}</td>
+                <td class="num ${sDay != null ? (sDay >= 0 ? "pos" : "neg") : "muted"}">${sDay != null ? fmtKr(sDay, scopeHasEst) : "—"}</td>
+                <td class="num ${sSingle != null ? (sSingle >= 0 ? "pos" : "neg") : "muted"}">${sSingle != null ? fmtKr(sSingle, scopeHasEst) : "—"}</td>
               </tr>
             `;
           }).join("")}
@@ -2293,15 +2417,12 @@
       showToast("Økt oppdatert");
     });
 
-    document.getElementById("edit-delete-btn").addEventListener("click", () => {
+    document.getElementById("edit-delete-btn").addEventListener("click", async () => {
       const id = document.getElementById("edit-id").value;
-      const existing = sessions.find(x => x.id === id);
-      if (!existing) return;
-      askConfirm("Slett økt", `Vil du slette ${existing.person} (${existing.runs} turer) den ${formatDateNo(existing.date)}?`, async () => {
-        await deleteSessionDoc(id);
-        closeEditModal();
-        showToast("Økt slettet");
-      });
+      if (!confirm("Slette denne økten?")) return;
+      await deleteSessionDoc(id);
+      closeEditModal();
+      showToast("Økt slettet");
     });
 
     // === TAB 5: REGISTRER ===
@@ -2328,7 +2449,7 @@
         </div>
         <div class="stepper">
           <button type="button" class="step-btn" data-step="-1" data-rider="${r}">−</button>
-          <input type="number" min="0" max="150" value="0" class="step-input" id="quick-runs-${r}" />
+          <input type="number" inputmode="numeric" min="0" max="150" value="0" class="step-input" id="quick-runs-${r}" />
           <button type="button" class="step-btn" data-step="1" data-rider="${r}">+</button>
         </div>
       </div>
@@ -2550,7 +2671,7 @@
                 <td class="num">
                   ${hasBook
                     ? `<span class="muted">Låst av bok</span>`
-                    : `<input type="number" min="0" max="50" value="${item.extraRuns || 0}" class="price-input slopes-extra-inp" data-idx="${idx}" style="width:54px;" />`
+                    : `<input type="number" inputmode="numeric" min="0" max="50" value="${item.extraRuns || 0}" class="price-input slopes-extra-inp" data-idx="${idx}" style="width:58px;" />`
                   }
                 </td>
                 <td class="num"><strong>${finalRuns}</strong></td>
@@ -2629,9 +2750,9 @@
             return `
               <tr>
                 <td><strong>${sn}</strong></td>
-                <td class="num"><input type="number" class="price-input pass-inp" data-s="${sn}" data-p="Casper" value="${p.Casper ?? 0}" /></td>
-                <td class="num"><input type="number" class="price-input pass-inp" data-s="${sn}" data-p="Christian" value="${p.Christian ?? 0}" /></td>
-                <td class="num"><input type="number" class="price-input pass-inp" data-s="${sn}" data-p="Espen" value="${p.Espen ?? 0}" /></td>
+                <td class="num"><input type="number" inputmode="numeric" class="price-input pass-inp" data-s="${sn}" data-p="Casper" value="${p.Casper ?? 0}" /></td>
+                <td class="num"><input type="number" inputmode="numeric" class="price-input pass-inp" data-s="${sn}" data-p="Christian" value="${p.Christian ?? 0}" /></td>
+                <td class="num"><input type="number" inputmode="numeric" class="price-input pass-inp" data-s="${sn}" data-p="Espen" value="${p.Espen ?? 0}" /></td>
               </tr>
             `;
           }).join("")}
@@ -2648,7 +2769,7 @@
             <th class="num">Ungd. Høy</th>
             <th class="num">Enkelt V</th>
             <th class="num">Enkelt U</th>
-            <th class="num">Ca.</th>
+            <th style="text-align:center;">Ca.</th>
           </tr>
         </thead>
         <tbody>
@@ -2657,13 +2778,13 @@
             return `
               <tr>
                 <td><strong>${sn}</strong></td>
-                <td class="num"><input type="number" class="price-input unit-inp" data-s="${sn}" data-k="vOrd" value="${u.vOrd ?? ""}" placeholder="—" /></td>
-                <td class="num"><input type="number" class="price-input unit-inp" data-s="${sn}" data-k="vHoy" value="${u.vHoy ?? ""}" placeholder="—" /></td>
-                <td class="num"><input type="number" class="price-input unit-inp" data-s="${sn}" data-k="uOrd" value="${u.uOrd ?? ""}" placeholder="—" /></td>
-                <td class="num"><input type="number" class="price-input unit-inp" data-s="${sn}" data-k="uHoy" value="${u.uHoy ?? ""}" placeholder="—" /></td>
-                <td class="num"><input type="number" class="price-input unit-inp" data-s="${sn}" data-k="vEnk" value="${u.vEnk ?? ""}" placeholder="—" /></td>
-                <td class="num"><input type="number" class="price-input unit-inp" data-s="${sn}" data-k="uEnk" value="${u.uEnk ?? ""}" placeholder="—" /></td>
-                <td class="num"><input type="checkbox" class="unit-est-inp" data-s="${sn}" ${u.est ? "checked" : ""} style="width:18px; height:18px; accent-color:var(--accent); cursor:pointer;" /></td>
+                <td class="num"><input type="number" inputmode="numeric" class="price-input unit-inp" data-s="${sn}" data-k="vOrd" value="${u.vOrd ?? ""}" placeholder="—" /></td>
+                <td class="num"><input type="number" inputmode="numeric" class="price-input unit-inp" data-s="${sn}" data-k="vHoy" value="${u.vHoy ?? ""}" placeholder="—" /></td>
+                <td class="num"><input type="number" inputmode="numeric" class="price-input unit-inp" data-s="${sn}" data-k="uOrd" value="${u.uOrd ?? ""}" placeholder="—" /></td>
+                <td class="num"><input type="number" inputmode="numeric" class="price-input unit-inp" data-s="${sn}" data-k="uHoy" value="${u.uHoy ?? ""}" placeholder="—" /></td>
+                <td class="num"><input type="number" inputmode="numeric" class="price-input unit-inp" data-s="${sn}" data-k="vEnk" value="${u.vEnk ?? ""}" placeholder="—" /></td>
+                <td class="num"><input type="number" inputmode="numeric" class="price-input unit-inp" data-s="${sn}" data-k="uEnk" value="${u.uEnk ?? ""}" placeholder="—" /></td>
+                <td style="text-align:center;"><input type="checkbox" class="check-est unit-est" data-s="${sn}" ${u.est ? "checked" : ""} /></td>
               </tr>
             `;
           }).join("")}
@@ -2682,10 +2803,10 @@
         if (!unitPrices[s]) unitPrices[s] = {};
         unitPrices[s][k] = inp.value === "" ? null : Number(inp.value);
       });
-      document.querySelectorAll(".unit-est-inp").forEach(inp => {
-        const s = inp.dataset.s;
+      document.querySelectorAll(".unit-est").forEach(chk => {
+        const s = chk.dataset.s;
         if (!unitPrices[s]) unitPrices[s] = {};
-        unitPrices[s].est = inp.checked;
+        unitPrices[s].est = chk.checked;
       });
       await saveMetaConfig();
       renderOverview();
