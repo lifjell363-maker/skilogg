@@ -1,4 +1,4 @@
-const CACHE_NAME = "skilogg-v2";
+const CACHE_NAME = "skilogg-v3";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -30,18 +30,12 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(req.url);
 
-  // Never intercept Firebase / Google APIs
-  if (
-    url.hostname.includes("firestore.googleapis.com") ||
-    url.hostname.includes("identitytoolkit.googleapis.com") ||
-    url.hostname.includes("securetoken.googleapis.com") ||
-    url.hostname.includes("firebaseinstallations.googleapis.com") ||
-    url.hostname.includes("google-analytics.com")
-  ) {
+  // Only handle same-origin app files; never intercept Firebase, Auth, or external CDN modules
+  if (url.origin !== self.location.origin) {
     return;
   }
 
-  // Network-first for navigation / HTML so GitHub Pages updates show up right away
+  // Network-first for HTML / navigation so GitHub Pages updates arrive immediately
   if (req.mode === "navigate" || url.pathname.endsWith("/") || url.pathname.endsWith(".html")) {
     event.respondWith(
       fetch(req)
@@ -57,12 +51,12 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Stale-while-revalidate for icons, manifest, and CDN scripts (Chart.js, JSZip)
+  // Stale-while-revalidate for local icons and manifest
   event.respondWith(
     caches.match(req).then((cached) => {
       const networkFetch = fetch(req)
         .then((res) => {
-          if (res && (res.ok || res.type === "opaque")) {
+          if (res && res.ok) {
             const copy = res.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
           }
