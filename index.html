@@ -2,14 +2,15 @@
 <html lang="nb" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b0d11" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Skilogg" />
+  <meta name="format-detection" content="telephone=no" />
+  <meta name="theme-color" content="#0b0d11" />
   <title>Skilogg</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0d11'/%3E%3Cpath d='M10 48 L27 20 L38 37 L44 28 L54 48 Z' fill='none' stroke='%23e2e8f0' stroke-width='3.5' stroke-linejoin='round'/%3E%3Cpath d='M21 30 L27 34 L32 28' fill='none' stroke='%2338bdf8' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' fill='%230b0d11'/%3E%3Cpath d='M28 134 L76 56 L108 104 L124 78 L152 134 Z' fill='none' stroke='%23e2e8f0' stroke-width='10' stroke-linejoin='round'/%3E%3Cpath d='M60 84 L76 96 L91 79' fill='none' stroke='%2338bdf8' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <style>
@@ -43,11 +44,24 @@
       line-height: 1.45;
       min-height: 100vh;
       overflow-x: hidden;
+      -webkit-text-size-adjust: 100%;
+      overscroll-behavior-y: none;
+      touch-action: manipulation;
     }
 
-    button, input, select, textarea {
+    button, input, select, textarea, a {
       font: inherit;
       color: inherit;
+      touch-action: manipulation;
+    }
+
+    input, select, textarea {
+      font-size: 16px;
+    }
+
+    button, nav, header.topbar, .pill, .subtabs {
+      user-select: none;
+      -webkit-user-select: none;
     }
 
     button { cursor: pointer; background: none; border: none; }
@@ -168,13 +182,14 @@
     }
 
     /* App Shell */
-    #app { display: none; min-height: 100vh; padding-bottom: 84px; }
+    #app { display: none; min-height: 100vh; padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
     #app.visible { display: block; }
 
     header.topbar {
       position: sticky;
       top: 0;
       z-index: 50;
+      padding-top: env(safe-area-inset-top);
       background: rgba(11, 13, 17, 0.88);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
@@ -661,7 +676,7 @@
       border-radius: 6px;
       padding: 5px 7px;
       text-align: right;
-      font-size: 12px;
+      font-size: 16px;
       font-variant-numeric: tabular-nums;
     }
     .price-input:focus { outline: none; border-color: var(--accent); }
@@ -817,9 +832,9 @@
           <div class="card-header">
             <div class="card-title">Duell</div>
             <div style="display:flex; align-items:center; gap:8px;">
-              <select id="duel-a" class="input" style="width:auto; padding:5px 10px; font-size:12px;"></select>
+              <select id="duel-a" class="input" style="width:auto; padding:5px 10px;"></select>
               <span class="muted" style="font-size:12px;">mot</span>
-              <select id="duel-b" class="input" style="width:auto; padding:5px 10px; font-size:12px;"></select>
+              <select id="duel-b" class="input" style="width:auto; padding:5px 10px;"></select>
             </div>
           </div>
           <div id="duel-body"></div>
@@ -851,7 +866,7 @@
         <div class="card">
           <div class="card-header">
             <div class="card-title">Sesongkort mot dagskort og enkelttur</div>
-            <div class="card-sub">Kun sesonger med registrert prisliste</div>
+            <div class="card-sub">2024/25–2026/27 bruker offisielle priser. 2021/22–2023/24 er estimert ut fra prisutviklingen på sesongkortene (kan endres i Innstillinger).</div>
           </div>
           <div class="chart-wrap">
             <canvas id="econ-chart"></canvas>
@@ -883,14 +898,14 @@
       <section id="tab-logg" class="tab-panel">
         <div class="card" style="padding:12px 14px;">
           <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-            <select id="log-filter-season" class="input" style="width:auto; min-width:130px; padding:7px 10px; font-size:12px;"></select>
-            <select id="log-filter-person" class="input" style="width:auto; min-width:120px; padding:7px 10px; font-size:12px;">
+            <select id="log-filter-season" class="input" style="width:auto; min-width:130px; padding:7px 10px;"></select>
+            <select id="log-filter-person" class="input" style="width:auto; min-width:120px; padding:7px 10px;">
               <option value="all">Alle kjørere</option>
               <option value="Casper">Casper</option>
               <option value="Christian">Christian</option>
               <option value="Espen">Espen</option>
             </select>
-            <select id="log-filter-source" class="input" style="width:auto; min-width:120px; padding:7px 10px; font-size:12px;">
+            <select id="log-filter-source" class="input" style="width:auto; min-width:120px; padding:7px 10px;">
               <option value="all">Alle kilder</option>
               <option value="bok">Bok</option>
               <option value="bok+slopes">Bok + Slopes</option>
@@ -1005,7 +1020,7 @@
           <div class="card-header">
             <div>
               <div class="card-title">Heiskortpriser per sesong (Rauland Skisenter)</div>
-              <div class="card-sub">La felt stå tomme for sesonger uten bekreftet prisliste</div>
+              <div class="card-sub">Fjern haken i «Ca.» når du legger inn eksakte priser for eldre sesonger</div>
             </div>
             <button type="button" class="btn btn-primary btn-sm" id="save-unit-prices-btn">Lagre priser</button>
           </div>
@@ -1157,12 +1172,12 @@
     };
 
     const DEFAULT_UNIT_PRICES = {
-      "2021/2022": { vOrd: null, vHoy: null, uOrd: null, uHoy: null, vEnk: null, uEnk: null },
-      "2022/2023": { vOrd: null, vHoy: null, uOrd: null, uHoy: null, vEnk: null, uEnk: null },
-      "2023/2024": { vOrd: null, vHoy: null, uOrd: null, uHoy: null, vEnk: null, uEnk: null },
-      "2024/2025": { vOrd: 530, vHoy: 590, uOrd: 380, uHoy: 480, vEnk: 110, uEnk: 80 },
-      "2025/2026": { vOrd: 550, vHoy: 610, uOrd: 400, uHoy: 500, vEnk: 110, uEnk: 80 },
-      "2026/2027": { vOrd: 570, vHoy: 630, uOrd: 420, uHoy: 520, vEnk: 110, uEnk: 80 }
+      "2021/2022": { vOrd: 470, vHoy: 520, uOrd: 340, uHoy: 430, vEnk: 100, uEnk: 70, est: true },
+      "2022/2023": { vOrd: 470, vHoy: 520, uOrd: 340, uHoy: 430, vEnk: 100, uEnk: 70, est: true },
+      "2023/2024": { vOrd: 500, vHoy: 560, uOrd: 360, uHoy: 450, vEnk: 100, uEnk: 80, est: true },
+      "2024/2025": { vOrd: 530, vHoy: 590, uOrd: 380, uHoy: 480, vEnk: 110, uEnk: 80, est: false },
+      "2025/2026": { vOrd: 550, vHoy: 610, uOrd: 400, uHoy: 500, vEnk: 110, uEnk: 80, est: false },
+      "2026/2027": { vOrd: 570, vHoy: 630, uOrd: 420, uHoy: 520, vEnk: 110, uEnk: 80, est: false }
     };
 
     // === STATE ===
@@ -1250,13 +1265,9 @@
       if (n === null || n === undefined || Number.isNaN(n)) return "—";
       return `${Math.round(n).toLocaleString("nb-NO")} kr`;
     }
-
-    function showToast(msg) {
-      const el = document.getElementById("toast");
-      el.textContent = msg;
-      el.classList.add("show");
-      clearTimeout(el._t);
-      el._t = setTimeout(() => el.classList.remove("show"), 2600);
+    function fmtKrEst(n, isEst = false) {
+      if (n === null || n === undefined || Number.isNaN(n)) return "—";
+      return `${isEst ? "ca. " : ""}${Math.round(n).toLocaleString("nb-NO")} kr`;
     }
 
     function askConfirm(title, message, onConfirm) {
@@ -1421,7 +1432,12 @@
     function mergePriceMaps(defaults, saved) {
       const out = structuredClone(defaults);
       for (const s of Object.keys(saved || {})) {
-        out[s] = { ...(out[s] || {}), ...(saved[s] || {}) };
+        if (!out[s]) out[s] = {};
+        for (const [k, v] of Object.entries(saved[s] || {})) {
+          if (v !== null && v !== undefined) {
+            out[s][k] = v;
+          }
+        }
       }
       return out;
     }
@@ -1922,6 +1938,7 @@
     function computeEconForSeason(sn) {
       const u = unitPrices[sn] || {};
       const hasUp = hasUnitPrices(sn);
+      const isEst = Boolean(u.est);
       const sList = sessions.filter(s => (s.season || getSeasonFromDate(s.date)) === sn);
 
       const perPerson = {};
@@ -1968,6 +1985,7 @@
       return {
         season: sn,
         hasUp,
+        isEst,
         perPerson,
         paid: totPaid,
         full: totFull,
@@ -2000,11 +2018,12 @@
 
       const pricedScope = scope.filter(e => e.hasUp);
       const hasAnyPriced = pricedScope.length > 0;
+      const scopeHasEst = pricedScope.some(e => e.isEst);
       const sumSaveDay = hasAnyPriced ? pricedScope.reduce((a, e) => a + e.saveDay, 0) : null;
       const sumSaveSingle = hasAnyPriced ? pricedScope.reduce((a, e) => a + e.saveSingle, 0) : null;
       const pricedLabel = selectedEconSeason === "all"
-        ? `For ${pricedScope.length} av ${scope.length} sesonger med prisliste`
-        : (hasAnyPriced ? "Offisielle priser (høy/ord)" : "Mangler prisliste i Innstillinger");
+        ? (scopeHasEst ? "Inkl. estimater for 2021/22–2023/24" : "Alle 6 sesonger (offisielle priser)")
+        : (hasAnyPriced ? (scopeHasEst ? "Estimert prisliste (ca.)" : "Offisielle priser (høy/ord)") : "Mangler prisliste i Innstillinger");
 
       document.getElementById("econ-kpis").innerHTML = `
         <div class="card">
@@ -2014,12 +2033,12 @@
         </div>
         <div class="card">
           <div class="kpi-label">Spart mot dagskort</div>
-          <div class="kpi-value ${sumSaveDay != null ? (sumSaveDay >= 0 ? "pos" : "neg") : ""}">${sumSaveDay != null ? fmtKr(sumSaveDay) : "—"}</div>
+          <div class="kpi-value ${sumSaveDay != null ? (sumSaveDay >= 0 ? "pos" : "neg") : ""}">${fmtKrEst(sumSaveDay, scopeHasEst)}</div>
           <div class="kpi-sub">${pricedLabel}</div>
         </div>
         <div class="card">
           <div class="kpi-label">Spart mot enkelttur</div>
-          <div class="kpi-value ${sumSaveSingle != null ? (sumSaveSingle >= 0 ? "pos" : "neg") : ""}">${sumSaveSingle != null ? fmtKr(sumSaveSingle) : "—"}</div>
+          <div class="kpi-value ${sumSaveSingle != null ? (sumSaveSingle >= 0 ? "pos" : "neg") : ""}">${fmtKrEst(sumSaveSingle, scopeHasEst)}</div>
           <div class="kpi-sub">${pricedLabel}</div>
         </div>
         <div class="card">
@@ -2094,22 +2113,25 @@
         <tbody>
           ${scope.map(e => `
             <tr>
-              <td><strong>${e.season}</strong></td>
+              <td>
+                <strong>${e.season}</strong>
+                ${e.isEst ? `<span class="badge" style="margin-left:5px; font-size:10px; padding:1px 5px;">ca.</span>` : ""}
+              </td>
               <td class="num">${e.days} <span class="muted">(${e.hiDays}/${e.ordDays})</span></td>
               <td class="num">${fmtNum(e.runs)}</td>
               <td class="num">${fmtKr(e.paid)}</td>
-              <td class="num">${e.dayVal != null ? fmtKr(e.dayVal) : "—"}</td>
-              <td class="num ${e.saveDay != null ? (e.saveDay >= 0 ? "pos" : "neg") : "muted"}">${e.saveDay != null ? fmtKr(e.saveDay) : "—"}</td>
-              <td class="num">${e.singleVal != null ? fmtKr(e.singleVal) : "—"}</td>
-              <td class="num ${e.saveSingle != null ? (e.saveSingle >= 0 ? "pos" : "neg") : "muted"}">${e.saveSingle != null ? fmtKr(e.saveSingle) : "—"}</td>
+              <td class="num">${fmtKrEst(e.dayVal, e.isEst)}</td>
+              <td class="num ${e.saveDay != null ? (e.saveDay >= 0 ? "pos" : "neg") : "muted"}">${fmtKrEst(e.saveDay, e.isEst)}</td>
+              <td class="num">${fmtKrEst(e.singleVal, e.isEst)}</td>
+              <td class="num ${e.saveSingle != null ? (e.saveSingle >= 0 ? "pos" : "neg") : "muted"}">${fmtKrEst(e.saveSingle, e.isEst)}</td>
             </tr>
           `).join("")}
         </tbody>
       `;
 
       document.getElementById("econ-person-sub").textContent = selectedEconSeason === "all"
-        ? "Totalt betalt for alle år · dagskort/enkelttur kun for sesonger med prisliste"
-        : `Sesong ${selectedEconSeason}`;
+        ? (scopeHasEst ? "Alle 6 sesonger · dagskort/enkelttur inkl. ca.-estimater for 2021/22–2023/24" : "Alle 6 sesonger")
+        : `Sesong ${selectedEconSeason}${scopeHasEst ? " (ca.-estimat)" : ""}`;
 
       document.getElementById("econ-person-table").innerHTML = `
         <thead>
@@ -2141,8 +2163,8 @@
                 <td class="num">${fmtKr(paid)}</td>
                 <td class="num">${krRun != null ? `${fmtNum(krRun, 1)} kr` : "—"}</td>
                 <td class="num">${krDay != null ? fmtKr(krDay) : "—"}</td>
-                <td class="num ${sDay != null ? (sDay >= 0 ? "pos" : "neg") : "muted"}">${sDay != null ? fmtKr(sDay) : "—"}</td>
-                <td class="num ${sSingle != null ? (sSingle >= 0 ? "pos" : "neg") : "muted"}">${sSingle != null ? fmtKr(sSingle) : "—"}</td>
+                <td class="num ${sDay != null ? (sDay >= 0 ? "pos" : "neg") : "muted"}">${fmtKrEst(sDay, scopeHasEst)}</td>
+                <td class="num ${sSingle != null ? (sSingle >= 0 ? "pos" : "neg") : "muted"}">${fmtKrEst(sSingle, scopeHasEst)}</td>
               </tr>
             `;
           }).join("")}
@@ -2626,6 +2648,7 @@
             <th class="num">Ungd. Høy</th>
             <th class="num">Enkelt V</th>
             <th class="num">Enkelt U</th>
+            <th class="num">Ca.</th>
           </tr>
         </thead>
         <tbody>
@@ -2640,6 +2663,7 @@
                 <td class="num"><input type="number" class="price-input unit-inp" data-s="${sn}" data-k="uHoy" value="${u.uHoy ?? ""}" placeholder="—" /></td>
                 <td class="num"><input type="number" class="price-input unit-inp" data-s="${sn}" data-k="vEnk" value="${u.vEnk ?? ""}" placeholder="—" /></td>
                 <td class="num"><input type="number" class="price-input unit-inp" data-s="${sn}" data-k="uEnk" value="${u.uEnk ?? ""}" placeholder="—" /></td>
+                <td class="num"><input type="checkbox" class="unit-est-inp" data-s="${sn}" ${u.est ? "checked" : ""} style="width:18px; height:18px; accent-color:var(--accent); cursor:pointer;" /></td>
               </tr>
             `;
           }).join("")}
@@ -2657,6 +2681,11 @@
         const s = inp.dataset.s, k = inp.dataset.k;
         if (!unitPrices[s]) unitPrices[s] = {};
         unitPrices[s][k] = inp.value === "" ? null : Number(inp.value);
+      });
+      document.querySelectorAll(".unit-est-inp").forEach(inp => {
+        const s = inp.dataset.s;
+        if (!unitPrices[s]) unitPrices[s] = {};
+        unitPrices[s].est = inp.checked;
       });
       await saveMetaConfig();
       renderOverview();
