@@ -1066,12 +1066,12 @@
             </select>
           </div>
 
-          <div class="dropzone" id="slopes-dropzone">
+          <label class="dropzone" id="slopes-dropzone" for="slopes-file-input" style="display:block;">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="color:var(--text-muted); margin-bottom:6px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-            <div style="font-weight:500; margin-bottom:3px;">Velg eller slipp .slopes-filer her</div>
-            <div class="muted" style="font-size:12px;">Du kan velge flere filer samtidig</div>
-            <input type="file" id="slopes-file-input" accept=".slopes,.zip" multiple style="display:none;" />
-          </div>
+            <div style="font-weight:500; margin-bottom:3px;">Velg .slopes-filer eller .zip-arkiv</div>
+            <div class="muted" style="font-size:12px;">Støtter både enkeltfiler og komprimerte .zip-mapper fra iPhone Filer</div>
+          </label>
+          <input type="file" id="slopes-file-input" multiple style="position:fixed; left:-9999px; width:1px; height:1px; opacity:0;" />
 
           <div id="slopes-preview-wrap" style="display:none; margin-top:16px;">
             <div class="card-header">
@@ -2528,7 +2528,6 @@
     const dropzone = document.getElementById("slopes-dropzone");
     const fileInput = document.getElementById("slopes-file-input");
 
-    dropzone.addEventListener("click", () => fileInput.click());
     dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
     dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
     dropzone.addEventListener("drop", (e) => {
@@ -2541,30 +2540,72 @@
       fileInput.value = "";
     });
 
+    function addParsedSlopesEntry(parsed, person) {
+      const exIdx = pendingSlopes.findIndex(p => p.date === parsed.date && p.person === person);
+      if (exIdx >= 0) {
+        const p = pendingSlopes[exIdx];
+        p.slopesRuns += parsed.slopesRuns;
+        p.verticalM = (p.verticalM || 0) + (parsed.verticalM || 0);
+        p.distanceKm = Number(((p.distanceKm || 0) + (parsed.distanceKm || 0)).toFixed(1));
+        p.topSpeedKmh = Math.max(p.topSpeedKmh || 0, parsed.topSpeedKmh || 0);
+      } else {
+        pendingSlopes.push({ ...parsed, person, extraRuns: 0 });
+      }
+    }
+
+    async function extractFromZipData(data, sourceName, person, depth = 0) {
+      if (depth > 3) return 0;
+      let count = 0;
+      const zip = await JSZip.loadAsync(data);
+      const entries = Object.values(zip.files).filter(f => !f.dir && !f.name.includes("__MACOSX/") && !f.name.split("/").pop().startsWith("._"));
+
+      // 1. Direct Metadata.xml inside this .slopes/.zip file
+      const metaEntries = entries.filter(f => /metadata\.xml$/i.test(f.name));
+      for (const metaEntry of metaEntries) {
+        const xmlText = await metaEntry.async("text");
+        const fallback = metaEntry.name.includes("/") ? metaEntry.name : sourceName;
+        const parsed = parseSlopesXml(xmlText, fallback);
+        if (parsed) {
+          addParsedSlopesEntry(parsed, person);
+          count++;
+        }
+      }
+
+      // 2. Nested .slopes or .zip files inside a compressed folder/archive (e.g. Arkiv.zip from iPhone Filer)
+      const nestedArchives = entries.filter(f => /\.(slopes|zip)$/i.test(f.name));
+      for (const nested of nestedArchives) {
+        try {
+          const buf = await nested.async("arraybuffer");
+          count += await extractFromZipData(buf, nested.name, person, depth + 1);
+        } catch (err) {
+          console.error("Failed reading nested slopes archive:", nested.name, err);
+        }
+      }
+      return count;
+    }
+
     async function handleSlopesFiles(fileList) {
       if (!fileList || !fileList.length) return;
+      if (typeof JSZip === "undefined") {
+        showToast("Mangler nettforbindelse for å lese .slopes-filer");
+        return;
+      }
       const person = document.getElementById("slopes-person").value;
+      showToast("Leser Slopes-filer...");
       let parsedCount = 0;
 
       for (const file of fileList) {
         try {
-          const zip = await JSZip.loadAsync(file);
-          const metaEntry = Object.values(zip.files).find(f => !f.dir && /metadata\.xml$/i.test(f.name));
-          if (!metaEntry) continue;
-          const xmlText = await metaEntry.async("text");
-          const parsed = parseSlopesXml(xmlText, file.name);
-          if (parsed) {
-            const exIdx = pendingSlopes.findIndex(p => p.date === parsed.date && p.person === person);
-            if (exIdx >= 0) {
-              const p = pendingSlopes[exIdx];
-              p.slopesRuns += parsed.slopesRuns;
-              p.verticalM = (p.verticalM || 0) + (parsed.verticalM || 0);
-              p.distanceKm = Number(((p.distanceKm || 0) + (parsed.distanceKm || 0)).toFixed(1));
-              p.topSpeedKmh = Math.max(p.topSpeedKmh || 0, parsed.topSpeedKmh || 0);
-            } else {
-              pendingSlopes.push({ ...parsed, person, extraRuns: 0 });
+          if (/\.xml$/i.test(file.name)) {
+            const xmlText = await file.text();
+            const parsed = parseSlopesXml(xmlText, file.name);
+            if (parsed) {
+              addParsedSlopesEntry(parsed, person);
+              parsedCount++;
             }
-            parsedCount++;
+          } else {
+            const buf = await file.arrayBuffer();
+            parsedCount += await extractFromZipData(buf, file.name, person, 0);
           }
         } catch (err) {
           console.error("Failed reading slopes file:", file.name, err);
@@ -2572,12 +2613,12 @@
       }
 
       if (parsedCount === 0) {
-        showToast("Fant ingen gyldige Metadata.xml i valgte filer");
+        showToast("Fant ingen gyldige Slopes-data i valgte filer");
         return;
       }
       pendingSlopes.sort((a, b) => a.date.localeCompare(b.date));
       renderSlopesPreview();
-      showToast(`Leste ${parsedCount} Slopes-fil${parsedCount > 1 ? "er" : ""}`);
+      showToast(`Leste ${parsedCount} Slopes-økt${parsedCount > 1 ? "er" : ""}`);
     }
 
     function parseSlopesXml(xmlText, fallbackName) {
