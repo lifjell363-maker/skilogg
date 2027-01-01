@@ -1,4 +1,4 @@
-const CACHE_NAME = "skilogg-v3";
+const CACHE_NAME = "skilogg-v4";
 const CORE_ASSETS = [
   "./",
   "./index.html",
