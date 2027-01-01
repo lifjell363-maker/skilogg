@@ -1448,7 +1448,7 @@
         <div class="card">
           <div class="card-header">
             <div class="card-title">Per sesong</div>
-            <div class="card-sub">Høysesong: lørdager, 20. des–1. jan, uke 7–9 og påske</div>
+            <div class="card-sub">Høysesong: lørdager, 18. des–3. jan, uke 7–9 og påske</div>
           </div>
           <div class="table-wrap">
             <table id="econ-season-table"></table>
@@ -1854,7 +1854,7 @@
       const dt = new Date(Date.UTC(y, m - 1, d));
       const dow = dt.getUTCDay();
       if (dow === 6) return { high: true, reason: "Lørdag" };
-      if ((m === 12 && d >= 20) || (m === 1 && d === 1)) return { high: true, reason: "Jul/nyttår" };
+      if ((m === 12 && d >= 18) || (m === 1 && d <= 3)) return { high: true, reason: "Jul/nyttår" };
       const wk = getISOWeek(dt);
       if (wk === 7 || wk === 8 || wk === 9) return { high: true, reason: `Uke ${wk}` };
       const easter = easterSunday(y);
